@@ -1,0 +1,69 @@
+/*
+ * Estilos globales de Librería Digital UTP.
+ * Modo claro inicial según DESIGN.md (fondo gris muy claro, paneles blancos,
+ * acento rojo coral, bordes redondeados y sombras sutiles).
+ */
+
+.root {
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+}
+
+.initial-root {
+    -fx-background-color: #f5f5f7;
+}
+
+.app-title {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1d1d1f;
+}
+
+.app-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #6e6e73;
+    -fx-padding: 0 0 6 0;
+}
+
+.card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 14px;
+    -fx-border-color: #e6e6ea;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 18, 0.3, 0, 6);
+}
+
+.card-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: #1d1d1f;
+}
+
+.card-status {
+    -fx-font-size: 13px;
+    -fx-text-fill: #6e6e73;
+    -fx-text-alignment: center;
+}
+
+.primary-button {
+    -fx-background-color: #ff5a5f;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10px;
+    -fx-padding: 10 22 10 22;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: #ef4b50;
+}
+
+.primary-button:pressed {
+    -fx-background-color: #d94348;
+}
+
+.footer-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8e8e93;
+}
