@@ -21,7 +21,7 @@ src/main/java/pe/edu/utp/libreriadigital/
 ├── service/       # Casos de uso y reglas de negocio
 ├── security/      # Hash de contraseñas y autorización
 ├── persistence/   # Carga/guardado XML atómico
-├── controller/    # Controladores JavaFX (sin lógica de negocio)
+├── controller/    # Controladores JavaFX y modelos de presentación (sin lógica de negocio)
 ├── util/          # Utilidades reutilizables
 └── exception/     # Excepciones de la aplicación
 
@@ -42,8 +42,11 @@ mvn test
 mvn javafx:run
 ```
 
-Debe abrirse la ventana inicial *Librería Digital UTP*, que muestra la versión de Java/JavaFX
-y un botón **Verificar JavaFX** que confirma que la interfaz recibe eventos.
+Debe abrirse la pantalla de inicio de sesión *Librería Digital UTP*. La primera cuenta creada
+se registra como ADMINISTRADOR; los registros siguientes crean cuentas CLIENTE. Tras iniciar
+sesión se muestra el armazón principal: barra lateral con la sección de Biblioteca y las
+colecciones, barra superior con búsqueda y cambio de tema (claro/oscuro), y la pantalla de
+Biblioteca con la cuadrícula de tarjetas, ordenamiento y estados vacíos.
 
 ## Compilar
 

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="raiz"
+      styleClass="contenido"
+      spacing="18.0"
+      xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="pe.edu.utp.libreriadigital.controller.BibliotecaController">
+
+    <padding>
+        <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>
+    </padding>
+
+    <HBox alignment="CENTER_LEFT" spacing="14.0">
+        <Label fx:id="tituloSeccion" text="Biblioteca" styleClass="seccion-titulo"/>
+        <Label fx:id="contadorLabel" text="0 libros" styleClass="contador-label"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="etiquetaOrden" text="Ordenar por" styleClass="texto-secundario"/>
+        <ComboBox fx:id="ordenCombo" styleClass="combo-box orden-combo"/>
+    </HBox>
+
+    <StackPane VBox.vgrow="ALWAYS">
+        <ScrollPane fx:id="scroll" fitToWidth="true" hbarPolicy="NEVER"
+                    styleClass="scroll-biblioteca">
+            <FlowPane fx:id="cuadricula" hgap="20.0" vgap="24.0">
+                <padding>
+                    <Insets top="4.0" right="4.0" bottom="16.0" left="4.0"/>
+                </padding>
+            </FlowPane>
+        </ScrollPane>
+
+        <VBox fx:id="estadoVacio" alignment="CENTER" spacing="10.0"
+              visible="false" managed="false">
+            <Label fx:id="estadoVacioTitulo" styleClass="estado-vacio-titulo"/>
+            <Label fx:id="estadoVacioTexto" styleClass="estado-vacio-texto"
+                   wrapText="true" maxWidth="420.0" alignment="CENTER"/>
+        </VBox>
+    </StackPane>
+</VBox>

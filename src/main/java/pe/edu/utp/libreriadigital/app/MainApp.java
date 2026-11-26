@@ -7,47 +7,96 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+import pe.edu.utp.libreriadigital.controller.LoginController;
+import pe.edu.utp.libreriadigital.model.Usuario;
 
 /**
  * Punto de entrada de la aplicacion Libreria Digital UTP.
  *
- * <p>Responsabilidad limitada a arrancar JavaFX y montar la ventana inicial.
- * Toda la logica de negocio vive fuera de este paquete.</p>
+ * <p>Responsabilidad limitada a arrancar JavaFX, construir el contexto de la
+ * aplicacion y encadenar las vistas principales. Toda la logica de negocio
+ * vive fuera de este paquete.</p>
  */
 public class MainApp extends Application {
 
     /** Titulo de la ventana principal. */
     public static final String APP_TITLE = "Librería Digital UTP";
 
-    private static final String INITIAL_VIEW_FXML =
-            "/pe/edu/utp/libreriadigital/view/initial-view.fxml";
+    /** Viewport por defecto (decision del usuario): 600 x 1000. */
+    public static final int ANCHO_VENTANA = 600;
+    public static final int ALTO_VENTANA = 1000;
+
+    private static final String LOGIN_VIEW_FXML =
+            "/pe/edu/utp/libreriadigital/view/login-view.fxml";
+    private static final String MAIN_VIEW_FXML =
+            "/pe/edu/utp/libreriadigital/view/main-view.fxml";
     private static final String GLOBAL_STYLESHEET = "/styles/app.css";
 
+    private AppContext contexto;
+
     @Override
-    public void start(Stage stage) throws IOException {
-        Parent root = loadResource(INITIAL_VIEW_FXML);
-
-        Scene scene = new Scene(root);
-        URL stylesheet = getClass().getResource(GLOBAL_STYLESHEET);
-        if (stylesheet != null) {
-            scene.getStylesheets().add(stylesheet.toExternalForm());
-        }
-
+    public void start(Stage stage) throws Exception {
+        contexto = AppContext.enDirectorioPorDefecto();
+        mostrarLogin(stage);
         stage.setTitle(APP_TITLE);
-        stage.setScene(scene);
+        stage.setWidth(ANCHO_VENTANA);
+        stage.setHeight(ALTO_VENTANA);
         stage.setMinWidth(520);
         stage.setMinHeight(360);
         stage.show();
     }
 
-    private Parent loadResource(String path) throws IOException {
-        URL resource = getClass().getResource(path);
-        if (resource == null) {
+    private void mostrarLogin(Stage stage) {
+        try {
+            FXMLLoader loader = crearLoader(LOGIN_VIEW_FXML);
+            Parent raiz = loader.load();
+            LoginController controlador = loader.getController();
+            controlador.preparar(contexto, usuario -> mostrarVistaPrincipal(stage, usuario));
+            aplicarEscena(stage, raiz);
+        } catch (IOException fallo) {
+            falloCritico("No se pudo cargar la pantalla de inicio.", fallo);
+        }
+    }
+
+    private void mostrarVistaPrincipal(Stage stage, Usuario usuario) {
+        try {
+            FXMLLoader loader = crearLoader(MAIN_VIEW_FXML);
+            Parent raiz = loader.load();
+            pe.edu.utp.libreriadigital.controller.MainController controlador =
+                    loader.getController();
+            controlador.preparar(contexto, usuario);
+            aplicarEscena(stage, raiz);
+        } catch (IOException fallo) {
+            falloCritico("No se pudo cargar la vista principal.", fallo);
+        }
+    }
+
+    private void aplicarEscena(Stage stage, Parent raiz) {
+        raiz.getStyleClass().add(
+                pe.edu.utp.libreriadigital.controller.TemaVisual.porDefecto().getClaseEstilo());
+        Scene escena = new Scene(raiz);
+        URL stylesheet = getClass().getResource(GLOBAL_STYLESHEET);
+        if (stylesheet != null) {
+            escena.getStylesheets().add(stylesheet.toExternalForm());
+        }
+        stage.setScene(escena);
+    }
+
+    private FXMLLoader crearLoader(String path) throws IOException {
+        URL recurso = getClass().getResource(path);
+        if (recurso == null) {
             throw new IOException("No se encontro el recurso: " + path);
         }
-        FXMLLoader loader = new FXMLLoader(resource);
-        return loader.load();
+        return new FXMLLoader(recurso);
+    }
+
+    private void falloCritico(String mensaje, IOException fallo) {
+        Alert alerta = new Alert(Alert.AlertType.ERROR, mensaje);
+        alerta.setHeaderText(APP_TITLE);
+        alerta.showAndWait();
+        throw new IllegalStateException(mensaje, fallo);
     }
 
     public static void main(String[] args) {

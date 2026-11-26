@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane fx:id="raiz"
+           styleClass="login-root"
+           xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="pe.edu.utp.libreriadigital.controller.LoginController">
+
+    <VBox spacing="14" alignment="CENTER" maxWidth="380" styleClass="card">
+        <padding>
+            <Insets top="36.0" right="36.0" bottom="36.0" left="36.0"/>
+        </padding>
+
+        <Label text="Librería Digital UTP" styleClass="app-title"/>
+        <Label text="Tu biblioteca digital" styleClass="app-subtitle"/>
+
+        <Label fx:id="errorLabel" styleClass="error-label"
+               wrapText="true" maxWidth="Infinity"
+               visible="false" managed="false"/>
+
+        <VBox fx:id="panelLogin" spacing="12" alignment="CENTER" maxWidth="Infinity">
+            <TextField fx:id="dniField" promptText="DNI" prefHeight="36.0"/>
+            <PasswordField fx:id="contrasenaField" promptText="Contraseña"
+                           prefHeight="36.0" onAction="#iniciarSesion"/>
+            <Button fx:id="botonIniciar" text="Iniciar sesión"
+                    styleClass="primary-button" maxWidth="Infinity"
+                    onAction="#iniciarSesion"/>
+            <Hyperlink text="Crear una cuenta" onAction="#mostrarRegistro"
+                       alignment="CENTER"/>
+        </VBox>
+
+        <VBox fx:id="panelRegistro" spacing="12" alignment="CENTER" maxWidth="Infinity"
+              visible="false" managed="false">
+            <TextField fx:id="registroDniField" promptText="DNI" prefHeight="36.0"/>
+            <TextField fx:id="nombreField" promptText="Nombre completo" prefHeight="36.0"/>
+            <TextField fx:id="telefonoField" promptText="Teléfono" prefHeight="36.0"/>
+            <PasswordField fx:id="registroContrasenaField"
+                           promptText="Contraseña (mínimo 8 caracteres)"
+                           prefHeight="36.0" onAction="#registrar"/>
+            <ComboBox fx:id="rolCombo" promptText="Rol" maxWidth="Infinity"
+                      visible="false" managed="false"/>
+            <Button text="Crear cuenta" styleClass="primary-button" maxWidth="Infinity"
+                    onAction="#registrar"/>
+            <Hyperlink text="Volver a iniciar sesión" onAction="#mostrarLogin"
+                       alignment="CENTER"/>
+        </VBox>
+    </VBox>
+</StackPane>

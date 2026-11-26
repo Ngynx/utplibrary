@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane fx:id="raiz"
+           styleClass="main-root"
+           xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="pe.edu.utp.libreriadigital.controller.MainController">
+
+    <left>
+        <VBox styleClass="sidebar" prefWidth="230.0" spacing="4.0">
+            <padding>
+                <Insets top="20.0" right="14.0" bottom="20.0" left="14.0"/>
+            </padding>
+
+            <Label text="Librería Digital UTP" styleClass="sidebar-titulo"/>
+            <Label text="Biblioteca" styleClass="sidebar-seccion"/>
+
+            <Button fx:id="botonTodos" text="Todos los libros" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#seleccionarTodos"/>
+            <Button fx:id="botonRecientes" text="Recientes" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#seleccionarRecientes"/>
+            <Button fx:id="botonFavoritos" text="Favoritos" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#seleccionarFavoritos"/>
+            <Button fx:id="botonDescargados" text="Descargados" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#seleccionarDescargados"/>
+
+            <Label text="Colecciones" styleClass="sidebar-seccion"/>
+            <VBox fx:id="panelColecciones" spacing="4.0"/>
+            <Button fx:id="botonCrearColeccion" text="＋  Nueva colección" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#crearColeccion"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+            <Button fx:id="botonInformacion" text="Información" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#mostrarInformacion"/>
+        </VBox>
+    </left>
+
+    <top>
+        <HBox styleClass="topbar" prefHeight="64.0" alignment="CENTER_LEFT" spacing="14.0">
+            <padding>
+                <Insets top="0.0" right="24.0" bottom="0.0" left="24.0"/>
+            </padding>
+
+            <Label fx:id="tituloSeccion" text="Biblioteca" styleClass="topbar-titulo"/>
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <TextField fx:id="campoBusqueda" promptText="Buscar por título, autor o editorial"
+                       prefWidth="300.0" styleClass="text-field search-field"/>
+            <Button fx:id="botonTema" text="Modo oscuro"
+                    styleClass="boton-icono" onAction="#alternarTema"/>
+            <MenuButton styleClass="boton-icono" text="···">
+                <items>
+                    <MenuItem text="Información" onAction="#mostrarInformacion"/>
+                </items>
+            </MenuButton>
+        </HBox>
+    </top>
+
+    <center>
+        <StackPane fx:id="areaContenido"/>
+    </center>
+</BorderPane>

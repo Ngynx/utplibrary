@@ -1,0 +1,16 @@
+-------------------------------------------------------------------------------
+Test set: pe.edu.utp.libreriadigital.view.ViewLoadingTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.260 s <<< FAILURE! -- in pe.edu.utp.libreriadigital.view.ViewLoadingTest
+pe.edu.utp.libreriadigital.view.ViewLoadingTest.detallesSeApilanEnViewportAngosto(Path) -- Time elapsed: 0.109 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: la portada de detalles debe existir ==> expected: not <null>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:152)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertNotNull.failNull(AssertNotNull.java:49)
+	at org.junit.jupiter.api.AssertNotNull.assertNotNull(AssertNotNull.java:35)
+	at org.junit.jupiter.api.Assertions.assertNotNull(Assertions.java:312)
+	at pe.edu.utp.libreriadigital.view.ViewLoadingTest.detallesSeApilanEnViewportAngosto(ViewLoadingTest.java:164)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+
