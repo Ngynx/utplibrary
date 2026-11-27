@@ -34,6 +34,8 @@ public class MainController {
             "/pe/edu/utp/libreriadigital/view/biblioteca-view.fxml";
     private static final String DETALLES_VIEW =
             "/pe/edu/utp/libreriadigital/view/detalles-view.fxml";
+    private static final String CARRITO_VIEW =
+            "/pe/edu/utp/libreriadigital/view/carrito-view.fxml";
 
     private AppContext contexto;
     private Usuario usuario;
@@ -42,6 +44,8 @@ public class MainController {
     private String seccionActual = "Biblioteca";
     private TemaVisual tema = TemaVisual.porDefecto();
     private Button itemSeleccionado;
+    /** Session-wide cart shared by details, top bar counter and cart screen. */
+    private final CarritoModelo carrito = new CarritoModelo();
 
     @FXML
     private BorderPane raiz;
@@ -64,6 +68,8 @@ public class MainController {
     @FXML
     private TextField campoBusqueda;
     @FXML
+    private Button botonCarrito;
+    @FXML
     private Button botonTema;
     @FXML
     private StackPane areaContenido;
@@ -72,6 +78,9 @@ public class MainController {
     public void preparar(AppContext contexto, Usuario usuario) {
         this.contexto = Objects.requireNonNull(contexto);
         this.usuario = Objects.requireNonNull(usuario);
+
+        carrito.setAlCambiar(this::actualizarContadorCarrito);
+        actualizarContadorCarrito();
 
         cargarVistaBiblioteca();
         refrescarColecciones();
@@ -195,7 +204,7 @@ public class MainController {
             FXMLLoader loader = new FXMLLoader(recurso);
             VBox vista = loader.load();
             DetalleController controlador = loader.getController();
-            controlador.preparar(contexto, usuario, libro, this::volverDeDetalles);
+            controlador.preparar(contexto, usuario, carrito, libro, this::volverABiblioteca);
             tituloSeccion.setText(libro.getTitulo());
             areaContenido.getChildren().setAll(vista);
         } catch (IOException fallo) {
@@ -203,11 +212,34 @@ public class MainController {
         }
     }
 
-    /** Returns to the library, refreshing it so favourite changes show up. */
-    private void volverDeDetalles() {
+    /** Replaces the content area with the cart screen (S4). */
+    @FXML
+    private void abrirCarrito() {
+        try {
+            URL recurso = getClass().getResource(CARRITO_VIEW);
+            if (recurso == null) {
+                throw new IOException("No se encontro el recurso: " + CARRITO_VIEW);
+            }
+            FXMLLoader loader = new FXMLLoader(recurso);
+            Parent vista = loader.load();
+            CarritoController controlador = loader.getController();
+            controlador.preparar(contexto, usuario, carrito, this::volverABiblioteca);
+            tituloSeccion.setText("Carrito");
+            areaContenido.getChildren().setAll(vista);
+        } catch (IOException fallo) {
+            mostrarError("No se pudo cargar el carrito", fallo.getMessage());
+        }
+    }
+
+    /** Returns to the library, refreshing it so changes show up. */
+    private void volverABiblioteca() {
         areaContenido.getChildren().setAll(vistaBiblioteca);
         tituloSeccion.setText(seccionActual);
         biblioteca.actualizar();
+    }
+
+    private void actualizarContadorCarrito() {
+        botonCarrito.setText("Carrito (" + carrito.cantidadArticulos() + ")");
     }
 
     private void marcarSeleccionado(Button item) {

@@ -24,9 +24,10 @@ import pe.edu.utp.libreriadigital.model.Usuario;
 
 /**
  * Book details screen (DESIGN.md section 5): cover on the left, book
- * information on the right, favorite and add-to-collection actions. Pure
- * coordination; every change goes through the services in {@link AppContext}.
- * Buttons whose screens do not exist yet are simply not shown.
+ * information on the right, favourite, add-to-cart and add-to-collection
+ * actions. Pure coordination; every change goes through the services in
+ * {@link AppContext}. Buttons whose screens do not exist yet are simply
+ * not shown.
  */
 public class DetalleController {
 
@@ -40,6 +41,7 @@ public class DetalleController {
 
     private AppContext contexto;
     private Usuario usuario;
+    private CarritoModelo carrito;
     private Libro libro;
     private Runnable alVolver;
 
@@ -72,12 +74,19 @@ public class DetalleController {
     @FXML
     private Button botonFavorito;
     @FXML
+    private Button botonAgregarCarrito;
+    @FXML
     private MenuButton botonColeccion;
 
-    /** Binds context, user, book and the back action, then paints the screen. */
-    public void preparar(AppContext contexto, Usuario usuario, Libro libro, Runnable alVolver) {
+    /**
+     * Binds context, user, cart, book and the back action, then paints the
+     * screen.
+     */
+    public void preparar(AppContext contexto, Usuario usuario, CarritoModelo carrito,
+            Libro libro, Runnable alVolver) {
         this.contexto = Objects.requireNonNull(contexto);
         this.usuario = Objects.requireNonNull(usuario);
+        this.carrito = Objects.requireNonNull(carrito);
         this.libro = Objects.requireNonNull(libro);
         this.alVolver = Objects.requireNonNull(alVolver);
         pintar();
@@ -193,6 +202,11 @@ public class DetalleController {
         } catch (AutenticacionException | PersistenciaException fallo) {
             mostrarError("No se pudo actualizar el favorito", fallo.getMessage());
         }
+    }
+
+    @FXML
+    private void agregarAlCarrito() {
+        carrito.agregar(libro);
     }
 
     @FXML

@@ -26,7 +26,7 @@
         <Label fx:id="contadorLabel" text="0 libros" styleClass="contador-label"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Label fx:id="etiquetaOrden" text="Ordenar por" styleClass="texto-secundario"/>
-        <ComboBox fx:id="ordenCombo" styleClass="combo-box orden-combo"/>
+        <ComboBox fx:id="ordenCombo" styleClass="combo-box, orden-combo"/>
     </HBox>
 
     <StackPane VBox.vgrow="ALWAYS">

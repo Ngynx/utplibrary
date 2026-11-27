@@ -47,10 +47,13 @@ pe/edu/utp/libreriadigital/model/EstadoLectura.class
 pe/edu/utp/libreriadigital/controller/DetalleController$1.class
 pe/edu/utp/libreriadigital/persistence/XmlSoporte.class
 pe/edu/utp/libreriadigital/persistence/LibroConversor.class
+pe/edu/utp/libreriadigital/model/Compra$Totales.class
 pe/edu/utp/libreriadigital/model/Cliente.class
+pe/edu/utp/libreriadigital/controller/CarritoController.class
 pe/edu/utp/libreriadigital/model/RolUsuario.class
 pe/edu/utp/libreriadigital/persistence/EscritorXml.class
 pe/edu/utp/libreriadigital/persistence/package-info.class
+pe/edu/utp/libreriadigital/controller/CarritoModelo.class
 pe/edu/utp/libreriadigital/security/HashContrasena.class
 pe/edu/utp/libreriadigital/controller/ModeloBiblioteca.class
 pe/edu/utp/libreriadigital/controller/MainController.class

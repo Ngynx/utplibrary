@@ -39,21 +39,47 @@ public class Compra implements Identificable {
         if (items == null || items.isEmpty()) {
             throw new DatoInvalidoException("Una compra debe contener al menos un libro.");
         }
-        BigDecimal suma = BigDecimal.ZERO;
         for (ItemCompra item : items) {
             if (item == null) {
                 throw new DatoInvalidoException("Una compra no puede contener ítems vacíos.");
             }
-            suma = suma.add(item.getSubtotal());
         }
 
+        Totales calculados = totalesDe(items);
         this.id = id;
         this.idCliente = idCliente;
         this.fecha = fecha;
         this.items = List.copyOf(items);
-        this.subtotal = suma.setScale(2, RoundingMode.HALF_UP);
-        this.igv = subtotal.multiply(TASA_IGV).setScale(2, RoundingMode.HALF_UP);
-        this.total = subtotal.add(igv).setScale(2, RoundingMode.HALF_UP);
+        this.subtotal = calculados.subtotal();
+        this.igv = calculados.igv();
+        this.total = calculados.total();
+    }
+
+    /**
+     * Totals for the given item snapshots — subtotal, 18% IGV and total, all
+     * rounded to two decimals (HALF_UP). The single source of truth for money
+     * math: purchases and the shopping cart both call this.
+     *
+     * @param items snapshot lines; {@code null} or empty yields zero totals
+     */
+    public static Totales totalesDe(List<ItemCompra> items) {
+        BigDecimal suma = BigDecimal.ZERO;
+        if (items != null) {
+            for (ItemCompra item : items) {
+                if (item == null) {
+                    throw new DatoInvalidoException("Una compra no puede contener ítems vacíos.");
+                }
+                suma = suma.add(item.getSubtotal());
+            }
+        }
+        BigDecimal subtotal = suma.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal igv = subtotal.multiply(TASA_IGV).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = subtotal.add(igv).setScale(2, RoundingMode.HALF_UP);
+        return new Totales(subtotal, igv, total);
+    }
+
+    /** Money totals of a set of item snapshots. */
+    public record Totales(BigDecimal subtotal, BigDecimal igv, BigDecimal total) {
     }
 
     @Override

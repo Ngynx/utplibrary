@@ -24,7 +24,7 @@
 
     <FlowPane fx:id="cuerpo" hgap="36.0" vgap="24.0" styleClass="detalle-cuerpo"
               alignment="TOP_LEFT">
-        <StackPane fx:id="portada" styleClass="book-cover detalle-portada"/>
+        <StackPane fx:id="portada" styleClass="book-cover, detalle-portada"/>
         <VBox fx:id="detalleInfo" spacing="8" styleClass="detalle-info" alignment="TOP_LEFT">
             <Label fx:id="tituloLabel" styleClass="detalle-titulo" wrapText="true"/>
             <Label fx:id="autorLabel" styleClass="detalle-autor"/>
@@ -37,8 +37,10 @@
             <ProgressBar fx:id="progresoBarra" progress="-1" visible="false" managed="false"
                          styleClass="book-progress"/>
             <HBox spacing="12" styleClass="detalle-acciones" alignment="CENTER_LEFT">
+                <Button fx:id="botonAgregarCarrito" text="Agregar al carrito."
+                        styleClass="primary-button" onAction="#agregarAlCarrito"/>
                 <Button fx:id="botonFavorito" text="Marcar como favorito."
-                        styleClass="primary-button" onAction="#alternarFavorito"/>
+                        styleClass="boton-secundario" onAction="#alternarFavorito"/>
                 <MenuButton fx:id="botonColeccion" text="Agregar a colección."
                             styleClass="detalle-coleccion"/>
             </HBox>

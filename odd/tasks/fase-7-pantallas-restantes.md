@@ -95,9 +95,19 @@ Git: lo gestiona el usuario (sin commits desde esta tarea). Runner: `mvn test`.
   (incluye pruebas estructurales nuevas `cargaVistaDetalles` y
   `clicEnTarjetaAbreLaVistaDeDetalles`). Refactor: portada compartida `Portadas` (sin
   duplicación con BibliotecaController). Risk: none.
-- T3 (inline) — Modelo de carrito puro + vista de carrito con totales IGV + confirmación de
-  compra. Specs: S3. RED: `CarritoModeloTest`.
-- T4 — Botón "Agregar al carrito" en detalles + botón de carrito en barra superior. Specs: S4.
+- ~~T2b (inline) — Viewport por defecto 600×1000 + detalles responsive.~~
+  Specs: S2 (viewport: decisión del usuario, fuera de S1–S10). RED observado (3 pruebas:
+  constantes inexistentes, `VBox.getOrientation` inexistente, clases FXML rotas) → GREEN
+  **140/140**; smoke 40 s exit=124 con 0 excepciones. Corrige además el split de `styleClass`
+  en 3 FXML (ver L13). Risk: none.
+- ~~T3 (inline) — Modelo de carrito puro + vista de carrito con totales IGV + confirmación de
+  compra.~~ Specs: S3. RED observado (`CarritoModelo`/`CarritoController` inexistentes) →
+  GREEN **154/154**; smoke 40 s exit=124 con 0 excepciones. Totales vía nuevo
+  `Compra.totalesDe` (fuente única, constructor delega). Risk: none.
+- ~~T4 (inline) — Botón "Agregar al carrito" en detalles + botón de carrito en barra superior
+  con contador y navegación.~~ Specs: S4. RED observado (`cantidadArticulos`/`setAlCambiar`
+  inexistentes) → GREEN **157/157**; smoke 40 s exit=124 con 0 excepciones. Incluye test E2E
+  (tarjeta → detalles → agregar → contador → abrir carrito). Risk: none.
 - T5 — Sección "Compras" (historial por rol con snapshot). Specs: S5.
 - T6 — Gestión de colecciones (renombrar/eliminar/agregar/quitar). Specs: S6.
 - T7 — Importación (formulario + copia de archivo + botones). Specs: S7.
@@ -120,3 +130,7 @@ pausar y dejar tarea siguiente pendiente en el documento, no abandonar sin regis
 - L9 (2026-11-26): plantillas de acciones en detalles: los botones cuya pantalla aún no existe no se muestran (regla sin-botones-muertos de DESIGN §15); aparecen en T4/T9.
 - L10 (2026-11-26): T1 completa — verificador independiente PASS (por Risk item 1); adoptó sus probes como `LibroConversorCompatibilidadTest` (3 tests, verdes en workspace: 136/136). Advisory notable del verificador: el baseline `2bd770a` solo contiene el esqueleto de Fase 1 (todo el código posterior está sin commitear; el usuario gestiona Git). No existe `.atl/skill-registry.md` (skill_resolution `fallback-registry`) → sin estándares de skill del proyecto.
 - L11 (2026-11-26): T2 completa (138/138). Diseño: precios se muestran como número de 2 decimales sin símbolo (DESIGN.md no define moneda); "Volver a la biblioteca" agregado en detalles (DESIGN §5 no define botón de retorno; coherente con §6); clic en tarjeta abre detalles siempre (§4.3) — el deselect de doble clic de Fase 6 se reemplazó. Hallazgo técnico: `ScrollPane` no materializa su content como hijo del árbol de nodos hasta que su skin existe (necesita `Scene`), por eso el test de tarjeta crea `Scene` + `applyCss` antes de `lookup`; `maxWidth="Double.MAX_VALUE"` no es válido en FXML (NumberFormat) → se fija en el controlador.
+- L12 (2026-11-26, decisión del usuario): viewport por defecto 600×1000 (respondió "600 × 1000 (tal cual)" cuando se le ofrecieron opciones; DESIGN.md no especifica tamaño de ventana). En 600 px el contenido útil queda ~290 px → `detalles-view` cuerpo pasa de `HBox` a `FlowPane` (wrap = colapso), con listener de ancho en `DetalleController.ajustarAlAncho` para decidir lado-a-lado (≥380 px útiles para la columna) vs apilado.
+- L13 (2026-11-26, hallazgo técnico): **FXMLLoader separa `styleClass` por COMA, no por espacio** — `styleClass="a b"` produce UNA clase rota `"a b"` (verificado con sonda: `"a b"`→size 1; `"a, b"`→size 2). 3 FXMLs estaban afectados (`detalles-view`, `main-view` campo de búsqueda, `biblioteca-view` combo de orden): su CSS (`.book-cover`, `.search-field`) nunca se aplicó. Corregidos con coma + pruebas de regresión (aserciones de clase en `cargaVistaPrincipal`/`cargaVistaBiblioteca`, lookup `.detalle-portada` en la prueba de viewport). `.detalle-portada` ahora fija pref 220×308 (antes la portada tomaba tamaño de contenido y se veía chica en el placeholder). Prueba de viewport requiere `Scene` + `stylesheets.add(app.css)`, no solo `applyCss()`.
+- L14 (2026-11-26): T3 completa (154/154). Decisiones de diseño del carrito: (a) agregar el mismo libro dos veces **incrementa la cantidad** de la línea (no crea duplicado); (b) carrito vacío **oculta** el bloque de resumen/confirmación en vez de deshabilitarlo (sin botones muertos ni chrome inerte); (c) los totales salen de `Compra.totalesDe` — método nuevo del que el constructor de `Compra` también delega (cálculo único del dinero, carrito y compra real idénticos por construcción); (d) la vista de carrito **aún no es navegable** — T4 agrega los puntos de entrada (botón en topbar y "Agregar al carrito" en detalles), mientras tanto solo se cubre con prueba estructural. Al confirmar, el servicio re-captura precios del catálogo: la instantánea del carrito es de presentación, la de la compra es la persistida.
+- L15 (2026-11-26): T4 completa (157/157). Decisiones: (a) el `CarritoModelo` de la sesión lo posee `MainController` y se pasa a detalle y carrito (un solo estado compartido); (b) contador "Carrito (0)" siempre visible en topbar, se actualiza vía `setAlCambiar` (notificación simple, sin JavaFX en el modelo); (c) jerarquía visual en detalles: "Agregar al carrito." es el primary rojo, "Marcar como favorito." baja a nuevo estilo `.boton-secundario` (píldora gris — con tres acciones el doble rojo queda peor; usuario puede vetar en el smoke); (d) "Volver" del carrito regresa a la biblioteca, reusando el mismo retorno que detalles (`volverABiblioteca` extraído, sin duplicación) — incluso si el carrito se abrió desde detalles; (e) gocha repetida: la tarjeta `.book-card` requiere `Scene`+`applyCss` (L11) también en el test E2E.

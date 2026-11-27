@@ -3,6 +3,7 @@ pe/edu/utp/libreriadigital/security/HashContrasenaTest.class
 pe/edu/utp/libreriadigital/model/ColeccionTest.class
 pe/edu/utp/libreriadigital/persistence/LibroConversorTest.class
 pe/edu/utp/libreriadigital/repository/RequisitosPersistenciaTest.class
+pe/edu/utp/libreriadigital/controller/CarritoModeloTest.class
 pe/edu/utp/libreriadigital/persistence/UsuarioConversorTest.class
 pe/edu/utp/libreriadigital/persistence/LibroConversorCompatibilidadTest.class
 pe/edu/utp/libreriadigital/persistence/LectorEscritorXmlTest.class

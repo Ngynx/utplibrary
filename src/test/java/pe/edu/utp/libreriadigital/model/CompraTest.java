@@ -99,4 +99,24 @@ class CompraTest {
         assertEquals(2026, compra.getFecha().getYear());
         assertEquals(new BigDecimal("11.80"), compra.getTotal());
     }
+
+    @Test
+    @DisplayName("totalesDe sin ítems devuelve ceros con dos decimales")
+    void totalesDeSinItemsDaCero() {
+        assertEquals(new BigDecimal("0.00"), Compra.totalesDe(null).subtotal());
+        assertEquals(new BigDecimal("0.00"), Compra.totalesDe(List.of()).subtotal());
+        assertEquals(new BigDecimal("0.00"), Compra.totalesDe(List.of()).total());
+    }
+
+    @Test
+    @DisplayName("totalesDe coincide con los de la compra construida con esos ítems")
+    void totalesDeCoincideConLaCompra() {
+        List<ItemCompra> items = List.of(item("A", "10.00"), item("B", "20.50"));
+        Compra compra = new Compra("cliente-1", items);
+        Compra.Totales totales = Compra.totalesDe(items);
+
+        assertEquals(compra.getSubtotal(), totales.subtotal());
+        assertEquals(compra.getIgv(), totales.igv());
+        assertEquals(compra.getTotal(), totales.total());
+    }
 }

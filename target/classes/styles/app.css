@@ -63,6 +63,19 @@
     -fx-background-color: #d94348;
 }
 
+/* Secondary pill: same shape as the collection menu, without its arrow. */
+.boton-secundario {
+    -fx-background-color: #e8e8ed;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 14 8 14;
+    -fx-text-fill: #1d1d1f;
+    -fx-cursor: hand;
+}
+
+.boton-secundario:hover {
+    -fx-background-color: #dcdce1;
+}
+
 .footer-text {
     -fx-font-size: 12px;
     -fx-text-fill: #8e8e93;
@@ -340,6 +353,8 @@
 .detalle-portada {
     -fx-min-width: 220px;
     -fx-min-height: 308px;
+    -fx-pref-width: 220px;
+    -fx-pref-height: 308px;
 }
 
 .detalle-portada .cover-inicial {
@@ -388,6 +403,24 @@
 .detalle-coleccion > .arrow-button > .arrow {
     -fx-background-color: #6e6e73;
     -fx-shape: "M 0 0 L 4 4 L 8 0 Z";
+}
+
+/* ============================================================
+ * Carrito (S3) — fila por ítem, resumen con IGV y confirmación
+ * ============================================================ */
+
+.carrito-item-titulo,
+.carrito-item-importe {
+    -fx-font-size: 15px;
+}
+
+.carrito-campo {
+    -fx-font-size: 15px;
+}
+
+.carrito-total {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
 }
 
 /* ============================================================
@@ -471,6 +504,22 @@
 .tema-oscuro .book-title,
 .tema-oscuro .estado-vacio-titulo {
     -fx-text-fill: #f5f5f7;
+}
+
+.tema-oscuro .carrito-item-titulo,
+.tema-oscuro .carrito-item-importe,
+.tema-oscuro .carrito-campo,
+.tema-oscuro .carrito-total {
+    -fx-text-fill: #f5f5f7;
+}
+
+.tema-oscuro .boton-secundario {
+    -fx-background-color: #3a3a3c;
+    -fx-text-fill: #f5f5f7;
+}
+
+.tema-oscuro .boton-secundario:hover {
+    -fx-background-color: #48484a;
 }
 
 .tema-oscuro .book-cover {

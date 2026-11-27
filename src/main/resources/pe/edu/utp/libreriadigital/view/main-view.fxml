@@ -57,7 +57,9 @@
             <Region HBox.hgrow="ALWAYS"/>
 
             <TextField fx:id="campoBusqueda" promptText="Buscar por título, autor o editorial"
-                       prefWidth="300.0" styleClass="text-field search-field"/>
+                       prefWidth="300.0" styleClass="text-field, search-field"/>
+            <Button fx:id="botonCarrito" text="Carrito (0)"
+                    styleClass="boton-icono" onAction="#abrirCarrito"/>
             <Button fx:id="botonTema" text="Modo oscuro"
                     styleClass="boton-icono" onAction="#alternarTema"/>
             <MenuButton styleClass="boton-icono" text="···">
