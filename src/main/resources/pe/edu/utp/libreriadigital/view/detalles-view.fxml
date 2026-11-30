@@ -37,6 +37,9 @@
             <ProgressBar fx:id="progresoBarra" progress="-1" visible="false" managed="false"
                          styleClass="book-progress"/>
             <HBox spacing="12" styleClass="detalle-acciones" alignment="CENTER_LEFT">
+                <Button fx:id="botonLeer" text="Leer ahora." visible="false"
+                        managed="false" styleClass="primary-button"
+                        onAction="#leer"/>
                 <Button fx:id="botonAgregarCarrito" text="Agregar al carrito."
                         styleClass="primary-button" onAction="#agregarAlCarrito"/>
                 <Button fx:id="botonFavorito" text="Marcar como favorito."

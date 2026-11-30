@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="raiz" styleClass="configuracion-root" spacing="18"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="pe.edu.utp.libreriadigital.controller.ConfiguracionController">
+    <padding>
+        <Insets top="24" right="40" bottom="24" left="40"/>
+    </padding>
+
+    <Button fx:id="botonVolver" text="Volver a la biblioteca"
+            styleClass="boton-volver" onAction="#volver"/>
+    <Separator/>
+
+    <Label text="Configuración" styleClass="seccion-titulo"/>
+    <Label text="Los cambios se guardan automáticamente."
+           styleClass="texto-secundario"/>
+
+    <!-- DESIGN §11: Tema visual -->
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="Tema visual" prefWidth="260.0"/>
+        <ComboBox fx:id="temaCombo" prefWidth="220.0"/>
+    </HBox>
+
+    <!-- DESIGN §11: Tamaño predeterminado de fuente -->
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="Tamaño predeterminado de fuente" prefWidth="260.0"/>
+        <ComboBox fx:id="tamanoCombo" prefWidth="220.0"/>
+    </HBox>
+
+    <!-- DESIGN §11: Tipografía de lectura -->
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="Tipografía de lectura" prefWidth="260.0"/>
+        <ComboBox fx:id="tipografiaCombo" prefWidth="220.0"/>
+    </HBox>
+
+    <!-- DESIGN §11: Preferencias de visualización -->
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="Preferencias de visualización" prefWidth="260.0"/>
+        <CheckBox fx:id="progresoCheck"
+                  text="Mostrar progreso de lectura en las tarjetas"/>
+    </HBox>
+
+    <!-- DESIGN §11: Configuración de biblioteca -->
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="Configuración de biblioteca" prefWidth="260.0"/>
+        <VBox spacing="4">
+            <Label text="Vista inicial al abrir" styleClass="texto-secundario"/>
+            <ComboBox fx:id="vistaCombo" prefWidth="220.0"/>
+        </VBox>
+    </HBox>
+
+    <Region VBox.vgrow="ALWAYS"/>
+</VBox>

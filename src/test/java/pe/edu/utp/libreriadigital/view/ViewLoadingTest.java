@@ -3,12 +3,14 @@ package pe.edu.utp.libreriadigital.view;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.net.URL;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -26,23 +28,40 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import pe.edu.utp.libreriadigital.app.AppContext;
 import pe.edu.utp.libreriadigital.controller.BibliotecaController;
 import pe.edu.utp.libreriadigital.controller.CarritoController;
 import pe.edu.utp.libreriadigital.controller.CarritoModelo;
 import pe.edu.utp.libreriadigital.controller.ComprasController;
+import pe.edu.utp.libreriadigital.controller.ConfiguracionController;
 import pe.edu.utp.libreriadigital.controller.DetalleController;
+import pe.edu.utp.libreriadigital.controller.LectorController;
 import pe.edu.utp.libreriadigital.controller.MainController;
 import pe.edu.utp.libreriadigital.model.Administrador;
 import pe.edu.utp.libreriadigital.model.Cliente;
+import pe.edu.utp.libreriadigital.model.Coleccion;
+import pe.edu.utp.libreriadigital.model.EstadoLectura;
 import pe.edu.utp.libreriadigital.model.FormatoLibro;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.Preferencias;
+import pe.edu.utp.libreriadigital.model.SeccionEpub;
+import pe.edu.utp.libreriadigital.model.TamanoFuente;
+import pe.edu.utp.libreriadigital.model.TemaVisual;
+import pe.edu.utp.libreriadigital.model.TipografiaLectura;
+import pe.edu.utp.libreriadigital.model.VistaBiblioteca;
+import pe.edu.utp.libreriadigital.service.EpubsDePrueba;
+import pe.edu.utp.libreriadigital.service.ItemSolicitud;
 
 /**
  * Phase 6-7 structural smoke: views load and instantiate their controllers
@@ -229,7 +248,7 @@ class ViewLoadingTest {
         assertNotNull(controlador, "el controlador de compras debe instanciarse");
         controlador.preparar(vacio, new Cliente("12345678", "Ana Torres", "987654321"),
                 () -> { });
-        assertTrue(vista.lookup("#comprasVacio").isVisible(),
+        assertTrue(vista.lookup("#vacioLabel").isVisible(),
                 "sin compras debe verse el mensaje de vacio");
 
         // Tienda con dos compras de clientes distintos.
@@ -251,7 +270,7 @@ class ViewLoadingTest {
         controlador = loader.getController();
         controlador.preparar(contexto, ana, () -> { });
 
-        assertFalse(vista.lookup("#comprasVacio").isVisible(),
+        assertFalse(vista.lookup("#vacioLabel").isVisible(),
                 "con compras el mensaje de vacio desaparece");
 
         // Scene + CSS so the ScrollPane realises the cards (see L11).
@@ -307,6 +326,111 @@ class ViewLoadingTest {
         assertTrue(((Button) vista.lookup("#botonTodos")).getStyleClass()
                 .contains("seleccionado"),
                 "volver debe restaurar la seleccion de la barra lateral");
+
+        // Desde Compras, un item de biblioteca tambien devuelve el contenido.
+        enHiloFx(botonCompras::fire);
+        Button botonRecientes = (Button) vista.lookup("#botonRecientes");
+        enHiloFx(botonRecientes::fire);
+        assertNull(vista.lookup(".compras-root"),
+                "elegir una seccion de biblioteca debe volver a mostrar la biblioteca");
+        assertTrue(botonRecientes.getStyleClass().contains("seleccionado"),
+                "la seccion elegida debe quedar marcada");
+    }
+
+    @Test
+    @DisplayName("Collection view supports rename, add, remove and delete")
+    void gestionDeColeccionesEnLaVista(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Libro cleanCode = contexto.getServicioLibros().registrar(admin, "Clean Code",
+                "Robert C. Martin", "Prentice Hall", null, FormatoLibro.EPUB,
+                new BigDecimal("19.90"));
+        Libro efectivo = contexto.getServicioLibros().registrar(admin, "Código Efectivo",
+                "Kent Beck", "Addison-Wesley", null, FormatoLibro.EPUB,
+                new BigDecimal("25.00"));
+        Cliente ana = new Cliente("12345678", "Ana Torres", "987654321");
+        Coleccion coleccion = contexto.getServicioColecciones().crear(ana, "Lecturas");
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/biblioteca-view.fxml"));
+        Parent vista = loader.load();
+        BibliotecaController controlador = loader.getController();
+        controlador.preparar(contexto, ana);
+
+        Node acciones = vista.lookup("#accionesColeccion");
+        assertNotNull(acciones, "la barra de gestion de coleccion debe existir");
+        assertFalse(acciones.isVisible(), "oculta en la vista de biblioteca");
+
+        controlador.mostrarColeccion(coleccion);
+        assertTrue(acciones.isVisible(), "visible al ver una coleccion");
+
+        List<Coleccion> avisos = new ArrayList<>();
+        controlador.alCambiarColeccion(avisos::add);
+
+        // Agregar libros (la accion pura; el selector es un dialogo fino).
+        controlador.agregarLibrosA(List.of(cleanCode, efectivo));
+        assertEquals(2, contexto.getServicioColecciones()
+                .buscarPara(ana, coleccion.getId()).orElseThrow().getIdsLibros().size(),
+                "agregar debe incorporar ambos libros");
+        assertEquals(1, avisos.size(), "agregar avisa al shell");
+
+        // Lista vacia: no-op sin aviso (Cancelar no debe refrescar de mas).
+        controlador.agregarLibrosA(List.of());
+        assertEquals(1, avisos.size(), "una seleccion vacia no notifica cambio");
+
+        // Quitar libros.
+        controlador.quitarLibrosDe(List.of(cleanCode));
+        assertEquals(1, contexto.getServicioColecciones()
+                .buscarPara(ana, coleccion.getId()).orElseThrow().getIdsLibros().size(),
+                "quitar debe dejar solo el libro restante");
+        assertEquals(2, avisos.size(), "quitar avisa al shell");
+
+        // Renombrar: servicio, encabezado interno y aviso.
+        controlador.renombrarColeccion("Favoritas de Ana");
+        assertEquals("Favoritas de Ana", contexto.getServicioColecciones()
+                .buscarPara(ana, coleccion.getId()).orElseThrow().getNombre(),
+                "renombrar debe persistir el nuevo nombre");
+        assertEquals("Favoritas de Ana",
+                ((Label) vista.lookup("#tituloSeccion")).getText(),
+                "el encabezado de la vista debe mostrar el nuevo nombre");
+        assertEquals(3, avisos.size(), "renombrar avisa al shell");
+
+        // Eliminar: se va de la coleccion, el shell recibe null.
+        controlador.eliminarColeccion();
+        assertTrue(contexto.getServicioColecciones()
+                .buscarPara(ana, coleccion.getId()).isEmpty(),
+                "eliminar debe borrar la coleccion");
+        assertNull(avisos.get(3), "eliminar avisa con null para volver a la biblioteca");
+        assertFalse(acciones.isVisible(), "sin coleccion la barra de gestion se oculta");
+    }
+
+    @Test
+    @DisplayName("Import buttons are visible only to administrators")
+    void botonesDeImportacionSoloParaAdmin(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador carlos = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Cliente ana = new Cliente("12345678", "Ana Torres", "987654321");
+
+        FXMLLoader adminLoader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vistaAdmin = adminLoader.load();
+        adminLoader.<MainController>getController().preparar(contexto, carlos);
+        Node importar = vistaAdmin.lookup("#botonImportar");
+        assertNotNull(importar, "la barra superior debe tener el boton importar");
+        assertTrue(importar.isVisible(), "el administrador ve importar en la barra superior");
+        Node importarVacio = vistaAdmin.lookup("#botonImportarVacio");
+        assertNotNull(importarVacio, "el estado vacio debe tener el boton importar");
+        assertTrue(importarVacio.isVisible(),
+                "con el catalogo vacio el administrador ve importar");
+
+        FXMLLoader clienteLoader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vistaCliente = clienteLoader.load();
+        clienteLoader.<MainController>getController().preparar(contexto, ana);
+        assertFalse(vistaCliente.lookup("#botonImportar").isVisible(),
+                "el cliente no ve importar en la barra superior");
+        assertFalse(vistaCliente.lookup("#botonImportarVacio").isVisible(),
+                "el cliente no ve importar en el estado vacio");
     }
 
     @Test
@@ -358,7 +482,7 @@ class ViewLoadingTest {
         Parent vista = loader.load();
         DetalleController controlador = loader.getController();
         controlador.preparar(contexto, new Cliente("12345678", "Ana Torres", "987654321"),
-                new CarritoModelo(), libro, () -> { });
+                new CarritoModelo(), libro, () -> { }, () -> { });
 
         StackPane portada = (StackPane) vista.lookup(".detalle-portada");
         VBox info = (VBox) vista.lookup(".detalle-info");
@@ -385,6 +509,369 @@ class ViewLoadingTest {
         vista.layout();
         assertTrue(info.getLayoutX() > portada.getLayoutX() + 200,
                 "con ancho suficiente la informacion debe quedar a la derecha de la portada");
+    }
+
+    @Test
+    @DisplayName("Configuration screen exposes the five preference groups (DESIGN §11)")
+    void pantallaDeConfiguracionExponeLosCincoGrupos(@TempDir Path directorio)
+            throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/configuracion-view.fxml"));
+        Parent vista = loader.load();
+        ConfiguracionController controlador = loader.getController();
+        assertNotNull(controlador, "el controlador de configuracion debe instanciarse");
+        controlador.preparar(contexto, new Cliente("12345678", "Ana Torres", "987654321"),
+                () -> { }, tema -> { }, tamano -> { });
+
+        // Los cinco grupos de DESIGN §11.
+        ComboBox<?> tema = (ComboBox<?>) vista.lookup("#temaCombo");
+        assertNotNull(tema, "Tema visual");
+        assertEquals(List.of("Claro", "Oscuro"), tema.getItems(),
+                "el combo de tema ofrece claro y oscuro");
+        ComboBox<?> tamano = (ComboBox<?>) vista.lookup("#tamanoCombo");
+        assertNotNull(tamano, "Tamano predeterminado de fuente");
+        assertEquals(List.of("Pequeño (13 px)", "Normal (15 px)",
+                "Grande (17 px)", "Muy grande (19 px)"), tamano.getItems(),
+                "el combo de tamano ofrece los cuatro preset");
+        ComboBox<?> tipografia = (ComboBox<?>) vista.lookup("#tipografiaCombo");
+        assertNotNull(tipografia, "Tipografia de lectura");
+        assertEquals(List.of("Serif", "Sans-serif", "Monoespaciada"),
+                tipografia.getItems(), "el combo de tipografia ofrece las tres familias");
+        assertNotNull(vista.lookup("#progresoCheck"), "Preferencias de visualizacion");
+        ComboBox<?> vistaInicial = (ComboBox<?>) vista.lookup("#vistaCombo");
+        assertNotNull(vistaInicial, "Configuracion de biblioteca");
+        assertEquals(List.of("Todos los libros", "Recientes", "Favoritos", "Descargados"),
+                vistaInicial.getItems(), "el combo de vista inicial ofrece las secciones");
+        assertNotNull(vista.lookup("#botonVolver"),
+                "la pantalla debe poder volver a la biblioteca");
+
+        // Los controles arrancan con los valores almacenados.
+        assertEquals("Claro", tema.getValue(), "el tema almacenado es el default");
+        assertEquals("Normal (15 px)", tamano.getValue(), "el tamano default");
+        assertEquals("Serif", tipografia.getValue(), "la tipografia default");
+        assertTrue(((CheckBox) vista.lookup("#progresoCheck")).isSelected(),
+                "el progreso se muestra por defecto");
+        assertEquals("Todos los libros", vistaInicial.getValue(), "la vista default");
+    }
+
+    @Test
+    @DisplayName("Changing preferences applies them live and persists them")
+    void cambiosEnConfiguracionSeAplicanYPersisten(@TempDir Path directorio)
+            throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        AtomicReference<TemaVisual> temaAplicado = new AtomicReference<>();
+        AtomicReference<TamanoFuente> tamanoAplicado = new AtomicReference<>();
+        AtomicReference<Boolean> volvio = new AtomicReference<>(false);
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/configuracion-view.fxml"));
+        Parent vista = loader.load();
+        ConfiguracionController controlador = loader.getController();
+        controlador.preparar(contexto, new Cliente("12345678", "Ana Torres", "987654321"),
+                () -> volvio.set(true), temaAplicado::set, tamanoAplicado::set);
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#temaCombo")).setValue("Oscuro"));
+        assertEquals(TemaVisual.OSCURO, temaAplicado.get(),
+                "elegir oscuro debe aplicar el tema en el shell");
+        assertEquals(TemaVisual.OSCURO, contexto.getServicioPreferencias().obtener().getTema(),
+                "el tema elegido debe persistir en preferencias.xml");
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#tamanoCombo"))
+                .setValue("Grande (17 px)"));
+        assertEquals(TamanoFuente.GRANDE, tamanoAplicado.get(),
+                "elegir grande debe aplicar el tamano en el shell");
+        assertEquals(TamanoFuente.GRANDE,
+                contexto.getServicioPreferencias().obtener().getTamanoFuente(),
+                "el tamano elegido debe persistir");
+
+        enHiloFx(() -> ((CheckBox) vista.lookup("#progresoCheck")).setSelected(false));
+        assertFalse(contexto.getServicioPreferencias().obtener().isMostrarProgreso(),
+                "la preferencia de visualizacion debe persistir");
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#tipografiaCombo"))
+                .setValue("Monoespaciada"));
+        assertEquals(TipografiaLectura.MONO,
+                contexto.getServicioPreferencias().obtener().getTipografiaLectura(),
+                "la tipografia de lectura debe persistir (consumida por el lector T9)");
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#vistaCombo"))
+                .setValue("Favoritos"));
+        assertEquals(VistaBiblioteca.FAVORITOS,
+                contexto.getServicioPreferencias().obtener().getVistaInicial(),
+                "la vista inicial debe persistir");
+
+        enHiloFx(() -> ((Button) vista.lookup("#botonVolver")).fire());
+        assertTrue(volvio.get(), "volver debe notificar al shell");
+    }
+
+    @Test
+    @DisplayName("The default library view preference applies at startup")
+    void vistaInicialPredeterminadaSeAplicaAlArrancar(@TempDir Path directorio)
+            throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        contexto.getServicioPreferencias().guardar(
+                Preferencias.porDefecto().conVistaInicial(VistaBiblioteca.RECIENTES));
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vista = loader.load();
+        loader.<MainController>getController().preparar(contexto,
+                new Cliente("12345678", "Ana Torres", "987654321"));
+
+        assertEquals("Recientes", ((Label) vista.lookup("#tituloSeccion")).getText(),
+                "la vista inicial predeterminada define la seccion al arrancar");
+        assertTrue(((Button) vista.lookup("#botonRecientes")).getStyleClass()
+                .contains("seleccionado"),
+                "el item de la vista inicial debe quedar marcado");
+    }
+
+    @Test
+    @DisplayName("The display preference toggles the reading-progress bar on cards")
+    void preferenciaDeProgresoControlaLaBarraEnTarjetas(@TempDir Path directorio)
+            throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Libro libro = contexto.getServicioLibros().registrar(admin, "Clean Code",
+                "Robert C. Martin", "Prentice Hall", null, FormatoLibro.EPUB,
+                new BigDecimal("19.90"));
+        contexto.getServicioLibros().setEstadoLectura(admin, libro.getId(),
+                EstadoLectura.EN_LECTURA);
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/biblioteca-view.fxml"));
+        Parent vista = loader.load();
+        BibliotecaController controlador = loader.getController();
+        controlador.preparar(contexto, new Cliente("12345678", "Ana Torres", "987654321"));
+
+        new Scene(vista, 1100, 800);
+        vista.applyCss();
+        assertNotNull(vista.lookup(".book-progress"),
+                "con la preferencia activa la barra de progreso se muestra");
+
+        contexto.getServicioPreferencias().guardar(
+                Preferencias.porDefecto().conMostrarProgreso(false));
+        enHiloFx(controlador::actualizar);
+        vista.applyCss();
+        assertNull(vista.lookup(".book-progress"),
+                "con la preferencia desactivada la barra no se muestra");
+    }
+
+    @Test
+    @DisplayName("The top-bar theme toggle applies and persists the preference")
+    void alternarTemaPersisteLaPreferencia(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vista = loader.load();
+        loader.<MainController>getController().preparar(contexto,
+                new Cliente("12345678", "Ana Torres", "987654321"));
+
+        assertEquals(TemaVisual.CLARO, contexto.getServicioPreferencias().obtener().getTema(),
+                "la aplicacion arranca en el tema claro");
+
+        Button botonTema = (Button) vista.lookup("#botonTema");
+        enHiloFx(botonTema::fire);
+        assertEquals(TemaVisual.OSCURO,
+                contexto.getServicioPreferencias().obtener().getTema(),
+                "el toggle de la barra superior debe persistir el tema");
+        assertTrue(vista.getStyleClass().contains("tema-oscuro"),
+                "el toggle debe aplicar la clase de tema a la raiz");
+        assertEquals("Modo claro", botonTema.getText(),
+                "el texto del toggle refleja el tema activo");
+
+        enHiloFx(botonTema::fire);
+        assertEquals(TemaVisual.CLARO,
+                contexto.getServicioPreferencias().obtener().getTema(),
+                "un segundo toggle vuelve al tema claro y lo persiste");
+    }
+
+    @Test
+    @DisplayName("Details' Leer ahora opens the reader and sections navigate (DESIGN §6)")
+    void abrirLectorDesdeDetallesYNavegarSecciones(@TempDir Path directorio)
+            throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Path origen = EpubsDePrueba.crear(directorio.resolve("origen.epub"),
+                EpubsDePrueba.capitulo("Capítulo uno", "Primer texto del libro."),
+                EpubsDePrueba.capitulo("Capítulo dos", "Segundo texto del libro."));
+        contexto.getServicioLibros().registrarImportado(admin, origen, "Clean Code",
+                "Robert C. Martin", "Prentice Hall", null, new BigDecimal("19.90"),
+                "Un libro de ejemplo.");
+        Cliente cliente = new Cliente("12345678", "Ana Torres", "987654321");
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vista = loader.load();
+        loader.<MainController>getController().preparar(contexto, cliente);
+
+        // Scene + CSS: the library grid lives behind a ScrollPane (see L11).
+        new Scene(vista, 1100, 800);
+        vista.applyCss();
+
+        Node tarjeta = vista.lookup(".book-card");
+        assertNotNull(tarjeta, "la tarjeta del libro importado debe existir");
+        enHiloFx(() -> tarjeta.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5,
+                MouseButton.PRIMARY, 1, false, false, false, false, false, false, false,
+                false, false, false, new PickResult(tarjeta, 5, 5))));
+
+        Node leer = vista.lookup("#botonLeer");
+        assertNotNull(leer, "los detalles de un EPUB importado ofrecen Leer ahora");
+        assertTrue(leer.isVisible(), "Leer ahora debe verse para un EPUB con archivo");
+        enHiloFx(() -> ((Button) leer).fire());
+
+        // Scene + CSS after the swap: the reader's ScrollPane only realises
+        // its content (the TextFlow with the reading text) once it has a
+        // skin, so a fresh applyCss is required (same gotcha as L11/L13).
+        vista.applyCss();
+
+        assertNotNull(vista.lookup(".lector-root"),
+                "el lector debe ocupar el area de contenido");
+        assertEquals("Lector", ((Label) vista.lookup("#tituloSeccion")).getText());
+        assertEquals("Clean Code", ((Label) vista.lookup("#tituloLibro")).getText(),
+                "la barra del lector muestra el titulo del libro (§6.1)");
+        Text texto = (Text) vista.lookup("#textoLectura");
+        assertNotNull(texto, "el area de lectura debe existir tras aplicar CSS");
+        assertTrue(texto.getText().contains("Primer texto"),
+                "la primera seccion se muestra: " + texto.getText());
+
+        Button anterior = (Button) vista.lookup("#botonAnterior");
+        Button siguiente = (Button) vista.lookup("#botonSiguiente");
+        Label seccion = (Label) vista.lookup("#seccionLabel");
+        ProgressBar barra = (ProgressBar) vista.lookup("#progresoBarra");
+        assertTrue(anterior.isDisable(), "en la primera seccion no hay anterior");
+        assertFalse(siguiente.isDisable());
+        assertEquals("Sección 1 de 2", seccion.getText());
+        assertEquals(0.5, barra.getProgress(), 0.01,
+                "el indicador de progreso refleja la seccion actual");
+
+        enHiloFx(siguiente::fire);
+        assertTrue(texto.getText().contains("Segundo texto"),
+                "siguiente avanza a la segunda seccion: " + texto.getText());
+        assertEquals("Sección 2 de 2", seccion.getText());
+        assertEquals(1.0, barra.getProgress(), 0.01);
+        assertTrue(siguiente.isDisable(), "en la ultima seccion no hay siguiente");
+        assertFalse(anterior.isDisable());
+
+        enHiloFx(anterior::fire);
+        assertTrue(texto.getText().contains("Primer texto"),
+                "anterior vuelve a la primera seccion");
+
+        // §6.1: regresar a la biblioteca, no a los detalles.
+        enHiloFx(() -> ((Button) vista.lookup("#botonVolver")).fire());
+        assertNotNull(vista.lookup(".book-card"),
+                "volver debe regresar a la biblioteca");
+    }
+
+    @Test
+    @DisplayName("Reader personalisation: size, type, spacing, theme, margins (§6.2)")
+    void personalizacionDelLector(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Libro libro = new Libro("Clean Code", "Robert C. Martin", "Prentice Hall",
+                null, FormatoLibro.EPUB, new BigDecimal("19.90"));
+        libro.setRutaArchivo("libros/clean.epub");
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/lector-view.fxml"));
+        Parent vista = loader.load();
+        LectorController controlador = loader.getController();
+        assertNotNull(controlador, "el controlador del lector debe instanciarse");
+        controlador.preparar(contexto, libro, List.of(
+                new SeccionEpub("Uno", "Texto de lectura."),
+                new SeccionEpub("Dos", "Otro texto.")), () -> { });
+
+        new Scene(vista, 1000, 800);
+        vista.applyCss();
+
+        Text texto = (Text) vista.lookup("#textoLectura");
+        assertTrue(texto.getStyle().contains("15px"),
+                "arranca con el tamano por defecto de las preferencias: "
+                        + texto.getStyle());
+        assertTrue(texto.getStyle().contains("Georgia"),
+                "arranca con la tipografia serif por defecto: " + texto.getStyle());
+
+        Node controles = vista.lookup("#controlesPersonalizacion");
+        assertNotNull(controles, "el panel de personalizacion debe existir");
+        assertFalse(controles.isVisible(),
+                "los controles son discretos: ocultos al entrar (§6.3)");
+        enHiloFx(() -> ((Button) vista.lookup("#botonPersonalizar")).fire());
+        assertTrue(controles.isVisible(), "el boton muestra los controles");
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#fuenteCombo"))
+                .setValue("Grande (17 px)"));
+        assertTrue(texto.getStyle().contains("17px"), texto.getStyle());
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#tipografiaCombo"))
+                .setValue("Monoespaciada"));
+        assertTrue(texto.getStyle().contains("Menlo"), texto.getStyle());
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#interlineadoCombo"))
+                .setValue("Amplio (1.8)"));
+        assertTrue(texto.getStyle().contains("1.8"), texto.getStyle());
+
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#temaLectorCombo"))
+                .setValue("Sepia"));
+        assertTrue(vista.getStyleClass().contains("lector-sepia"),
+                "el tema sepia se aplica a la raiz: " + vista.getStyleClass());
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#temaLectorCombo"))
+                .setValue("Oscuro"));
+        assertTrue(vista.getStyleClass().contains("lector-oscuro"),
+                "el tema oscuro se aplica a la raiz: " + vista.getStyleClass());
+
+        TextFlow flujo = (TextFlow) vista.lookup("#lecturaFlujo");
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#margenesCombo"))
+                .setValue("Estrecho"));
+        assertEquals(760.0, flujo.getMaxWidth(), 0.01,
+                "los margenes estrechos amplian el ancho de lectura");
+    }
+
+    @Test
+    @DisplayName("Leer ahora only appears for imported EPUB files (L8/L9)")
+    void botonLeerSoloApareceParaLibrosEpub(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Cliente cliente = new Cliente("12345678", "Ana Torres", "987654321");
+
+        // Sin archivo importado no hay nada que leer.
+        Libro sinArchivo = contexto.getServicioLibros().registrar(admin, "Clean Code",
+                "Robert C. Martin", "Prentice Hall", null, FormatoLibro.EPUB,
+                new BigDecimal("19.90"));
+        FXMLLoader primer = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/detalles-view.fxml"));
+        Parent primera = primer.load();
+        primer.<DetalleController>getController().preparar(contexto, cliente,
+                new CarritoModelo(), sinArchivo, () -> { }, () -> { });
+        Node leerSinArchivo = primera.lookup("#botonLeer");
+        assertNotNull(leerSinArchivo, "el boton existe en el FXML");
+        assertFalse(leerSinArchivo.isVisible(),
+                "sin archivo importado no se ofrece leer");
+
+        // Un EPUB importado si ofrece leer.
+        Path origen = EpubsDePrueba.crear(directorio.resolve("libro.epub"),
+                EpubsDePrueba.capitulo("Uno", "Texto."));
+        Libro epub = contexto.getServicioLibros().registrarImportado(admin, origen,
+                "Clean Code II", "Robert C. Martin", "Prentice Hall", null,
+                new BigDecimal("19.90"), "Otro libro.");
+        FXMLLoader segundo = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/detalles-view.fxml"));
+        Parent segunda = segundo.load();
+        segundo.<DetalleController>getController().preparar(contexto, cliente,
+                new CarritoModelo(), epub, () -> { }, () -> { });
+        assertTrue(segunda.lookup("#botonLeer").isVisible(),
+                "un EPUB importado ofrece Leer ahora");
+
+        // El PDF sigue sin lector hasta decidir la dependencia (L8).
+        Libro pdf = contexto.getServicioLibros().registrar(admin, "Documento",
+                "Autor", "Editorial", null, FormatoLibro.PDF,
+                new BigDecimal("10.00"));
+        pdf.setRutaArchivo("libros/doc.pdf");
+        FXMLLoader tercero = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/detalles-view.fxml"));
+        Parent tercera = tercero.load();
+        tercero.<DetalleController>getController().preparar(contexto, cliente,
+                new CarritoModelo(), pdf, () -> { }, () -> { });
+        assertFalse(tercera.lookup("#botonLeer").isVisible(),
+                "el PDF no ofrece lectura hasta decidir la dependencia (L8)");
     }
 
     private void enHiloFx(Runnable accion) throws Exception {

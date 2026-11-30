@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Text?>
+<?import javafx.scene.text.TextFlow?>
+
+<!-- DESIGN §6: reader screen — distraction-free reading area with
+     discreet personalisation controls. -->
+<BorderPane fx:id="raiz" styleClass="lector-root"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="pe.edu.utp.libreriadigital.controller.LectorController">
+
+    <!-- §6.1: top bar with the book title, back button and progress. -->
+    <top>
+        <VBox styleClass="lector-barra">
+            <HBox alignment="CENTER_LEFT" spacing="16">
+                <Button fx:id="botonVolver" text="Volver a la biblioteca"
+                        styleClass="boton-volver" onAction="#volver"/>
+                <Label fx:id="tituloLibro" styleClass="lector-titulo"
+                       maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <ProgressBar fx:id="progresoBarra" prefWidth="160.0"
+                             progress="0"/>
+            </HBox>
+            <Separator/>
+        </VBox>
+    </top>
+
+    <!-- §6.1/§6.3: centred reading column with a controlled width. -->
+    <center>
+        <ScrollPane fx:id="panelLectura" fitToWidth="true"
+                    hbarPolicy="NEVER" styleClass="lector-panel">
+            <VBox alignment="CENTER">
+                <TextFlow fx:id="lecturaFlujo" styleClass="lector-flujo">
+                    <Text fx:id="textoLectura" styleClass="lector-texto"/>
+                </TextFlow>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+    <!-- §6.1/§6.2/§6.3: discreet navigation and personalisation. -->
+    <bottom>
+        <VBox fx:id="controlesInferiores" spacing="8" styleClass="lector-controles">
+            <HBox alignment="CENTER" spacing="20">
+                <Button fx:id="botonAnterior" text="◀ Anterior"
+                        styleClass="boton-secundario" onAction="#anterior"/>
+                <Label fx:id="seccionLabel" styleClass="texto-secundario"/>
+                <Button fx:id="botonSiguiente" text="Siguiente ▶"
+                        styleClass="boton-secundario" onAction="#siguiente"/>
+                <Button fx:id="botonPersonalizar" text="Personalizar"
+                        styleClass="boton-secundario"
+                        onAction="#alternarPersonalizacion"/>
+            </HBox>
+
+            <FlowPane fx:id="controlesPersonalizacion" visible="false"
+                      managed="false" hgap="24" vgap="8"
+                      alignment="CENTER">
+                <padding>
+                    <Insets top="4" right="0" bottom="4" left="0"/>
+                </padding>
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Fuente"/>
+                    <ComboBox fx:id="fuenteCombo" prefWidth="170.0"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Tipografía"/>
+                    <ComboBox fx:id="tipografiaCombo" prefWidth="150.0"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Interlineado"/>
+                    <ComboBox fx:id="interlineadoCombo" prefWidth="150.0"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Tema"/>
+                    <ComboBox fx:id="temaLectorCombo" prefWidth="120.0"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Márgenes"/>
+                    <ComboBox fx:id="margenesCombo" prefWidth="120.0"/>
+                </HBox>
+            </FlowPane>
+        </VBox>
+    </bottom>
+</BorderPane>

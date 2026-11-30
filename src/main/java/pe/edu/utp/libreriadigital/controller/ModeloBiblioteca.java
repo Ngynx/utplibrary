@@ -6,6 +6,7 @@ import java.util.Objects;
 
 import pe.edu.utp.libreriadigital.model.EstadoLectura;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.VistaBiblioteca;
 
 /**
  * Presentation rules for the library screen: sidebar view filtering,

@@ -1,4 +1,4 @@
-package pe.edu.utp.libreriadigital.controller;
+package pe.edu.utp.libreriadigital.model;
 
 /**
  * Library sections offered by the sidebar (DESIGN.md §3.1).

@@ -9,18 +9,32 @@ import java.util.function.Consumer;
 
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.collections.FXCollections;
+import javafx.scene.control.SelectionMode;
 import pe.edu.utp.libreriadigital.app.AppContext;
 import pe.edu.utp.libreriadigital.exception.AutenticacionException;
+import pe.edu.utp.libreriadigital.exception.AutorizacionException;
+import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
+import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.Coleccion;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.RolUsuario;
 import pe.edu.utp.libreriadigital.model.Usuario;
+import pe.edu.utp.libreriadigital.model.VistaBiblioteca;
 
 /**
  * Library screen: header (title, count, sort options), book-card grid and
@@ -37,6 +51,8 @@ public class BibliotecaController {
     private String textoBusqueda = "";
     private VBox tarjetaSeleccionada;
     private Consumer<Libro> alAbrirLibro;
+    private Consumer<Coleccion> alCambiarColeccion;
+    private Runnable alImportar;
 
     @FXML
     private VBox raiz;
@@ -58,6 +74,12 @@ public class BibliotecaController {
     private Label estadoVacioTitulo;
     @FXML
     private Label estadoVacioTexto;
+    @FXML
+    private FlowPane accionesColeccion;
+    @FXML
+    private Button botonQuitarLibros;
+    @FXML
+    private Button botonImportarVacio;
 
     @FXML
     private void initialize() {
@@ -108,6 +130,208 @@ public class BibliotecaController {
         this.alAbrirLibro = accion;
     }
 
+    /**
+     * Callback invoked after any change to the current collection: receives
+     * the updated collection, or {@code null} when it was deleted, so the
+     * shell can refresh the sidebar and leave the section.
+     */
+    public void alCambiarColeccion(Consumer<Coleccion> accion) {
+        this.alCambiarColeccion = accion;
+    }
+
+    /**
+     * Callback invoked by the empty state's import button, so the shell owns
+     * the file-chooser and metadata flow (DESIGN §9).
+     */
+    public void alImportar(Runnable accion) {
+        this.alImportar = accion;
+    }
+
+    @FXML
+    private void importarDesdeEstadoVacio() {
+        if (alImportar != null) {
+            alImportar.run();
+        }
+    }
+
+    /** Renames the current collection and repaints header and sidebar. */
+    public void renombrarColeccion(String nuevoNombre) {
+        if (coleccionActual == null) {
+            return;
+        }
+        try {
+            contexto.getServicioColecciones()
+                    .renombrar(usuario, coleccionActual.getId(), nuevoNombre);
+        } catch (AutenticacionException | AutorizacionException
+                | DatoInvalidoException | PersistenciaException fallo) {
+            mostrarError("No se pudo renombrar la colección", fallo.getMessage());
+        }
+        recargar();
+        notificarCambio();
+    }
+
+    /** Adds the given books to the current collection; empty list is a no-op. */
+    public void agregarLibrosA(List<Libro> libros) {
+        if (coleccionActual == null || libros.isEmpty()) {
+            return;
+        }
+        try {
+            for (Libro libro : libros) {
+                contexto.getServicioColecciones().agregarLibro(
+                        usuario, coleccionActual.getId(), libro.getId());
+            }
+        } catch (AutenticacionException | AutorizacionException
+                | DatoInvalidoException | PersistenciaException fallo) {
+            mostrarError("No se pudieron agregar los libros", fallo.getMessage());
+        }
+        recargar();
+        notificarCambio();
+    }
+
+    /** Removes the given books from the current collection. */
+    public void quitarLibrosDe(List<Libro> libros) {
+        if (coleccionActual == null || libros.isEmpty()) {
+            return;
+        }
+        try {
+            for (Libro libro : libros) {
+                contexto.getServicioColecciones().quitarLibro(
+                        usuario, coleccionActual.getId(), libro.getId());
+            }
+        } catch (AutenticacionException | AutorizacionException
+                | DatoInvalidoException | PersistenciaException fallo) {
+            mostrarError("No se pudieron quitar los libros", fallo.getMessage());
+        }
+        recargar();
+        notificarCambio();
+    }
+
+    /** Deletes the current collection and reports it with a null callback. */
+    public void eliminarColeccion() {
+        if (coleccionActual == null) {
+            return;
+        }
+        try {
+            contexto.getServicioColecciones()
+                    .eliminar(usuario, coleccionActual.getId());
+        } catch (AutenticacionException | AutorizacionException
+                | DatoInvalidoException | PersistenciaException fallo) {
+            mostrarError("No se pudo eliminar la colección", fallo.getMessage());
+            return;
+        }
+        coleccionActual = null;
+        recargar();
+        notificarCambio();
+    }
+
+    @FXML
+    private void renombrar() {
+        if (coleccionActual == null) {
+            return;
+        }
+        TextInputDialog dialogo = new TextInputDialog(coleccionActual.getNombre());
+        dialogo.setTitle("Renombrar colección");
+        dialogo.setHeaderText("Renombrar la colección");
+        dialogo.setContentText("Nuevo nombre:");
+        dialogo.showAndWait().ifPresent(this::renombrarColeccion);
+    }
+
+    @FXML
+    private void eliminar() {
+        if (coleccionActual == null) {
+            return;
+        }
+        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacion.setTitle("Eliminar colección");
+        confirmacion.setHeaderText(
+                "¿Eliminar la colección \"" + coleccionActual.getNombre() + "\"?");
+        confirmacion.setContentText("Los libros seguirán en la biblioteca.");
+        confirmacion.showAndWait()
+                .filter(boton -> boton == ButtonType.OK)
+                .ifPresent(boton -> eliminarColeccion());
+    }
+
+    @FXML
+    private void agregarLibros() {
+        if (coleccionActual == null) {
+            return;
+        }
+        List<Libro> candidatos = new ArrayList<>();
+        for (Libro libro : cargarCatalogo()) {
+            if (!coleccionActual.getIdsLibros().contains(libro.getId())) {
+                candidatos.add(libro);
+            }
+        }
+        if (candidatos.isEmpty()) {
+            mostrarAviso("Agregar libros",
+                    "Todos los libros de la biblioteca ya están en esta colección.");
+            return;
+        }
+        dialogoSeleccion(candidatos, "Agregar libros",
+                        "Elige los libros que quieres agregar.", "Agregar")
+                .showAndWait().ifPresent(this::agregarLibrosA);
+    }
+
+    @FXML
+    private void quitarLibros() {
+        if (coleccionActual == null || coleccionActual.getIdsLibros().isEmpty()) {
+            return;
+        }
+        dialogoSeleccion(librosDeColeccion(cargarCatalogo()), "Quitar libros",
+                        "Elige los libros que quieres quitar.", "Quitar")
+                .showAndWait().ifPresent(this::quitarLibrosDe);
+    }
+
+    /** Multi-select dialog over the given books; cancel returns an empty list. */
+    private Dialog<List<Libro>> dialogoSeleccion(List<Libro> opciones, String titulo,
+            String encabezado, String textoAccion) {
+        ListView<Libro> lista = new ListView<>(FXCollections.observableArrayList(opciones));
+        lista.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        lista.setCellFactory(celdas -> new ListCell<Libro>() {
+            @Override
+            protected void updateItem(Libro item, boolean vacio) {
+                super.updateItem(item, vacio);
+                setText(vacio || item == null ? null
+                        : item.getTitulo() + " — " + item.getAutor());
+            }
+        });
+        lista.setPrefWidth(420);
+        lista.setPrefHeight(320);
+
+        Dialog<List<Libro>> dialogo = new Dialog<>();
+        dialogo.setTitle(titulo);
+        dialogo.setHeaderText(encabezado);
+        ButtonType aplicar = new ButtonType(textoAccion, ButtonType.OK.getButtonData());
+        dialogo.getDialogPane().getButtonTypes().addAll(aplicar, ButtonType.CANCEL);
+        dialogo.getDialogPane().setContent(lista);
+        dialogo.setResultConverter(boton -> boton == aplicar
+                ? List.copyOf(lista.getSelectionModel().getSelectedItems())
+                : List.of());
+        return dialogo;
+    }
+
+    private void notificarCambio() {
+        if (alCambiarColeccion != null) {
+            alCambiarColeccion.accept(coleccionActual);
+        }
+    }
+
+    private void mostrarAviso(String encabezado, String detalle) {
+        Alert aviso = new Alert(Alert.AlertType.INFORMATION);
+        aviso.setTitle(encabezado);
+        aviso.setHeaderText(encabezado);
+        aviso.setContentText(detalle);
+        aviso.showAndWait();
+    }
+
+    private void mostrarError(String encabezado, String detalle) {
+        Alert error = new Alert(Alert.AlertType.ERROR);
+        error.setTitle("Error");
+        error.setHeaderText(encabezado);
+        error.setContentText(detalle == null ? "Error inesperado." : detalle);
+        error.showAndWait();
+    }
+
     /** Re-reads the catalogue and repaints the grid (after external changes). */
     public void actualizar() {
         recargar();
@@ -134,6 +358,14 @@ public class BibliotecaController {
         ordenCombo.setManaged(enBiblioteca);
         etiquetaOrden.setVisible(enBiblioteca);
         etiquetaOrden.setManaged(enBiblioteca);
+
+        accionesColeccion.setVisible(!enBiblioteca);
+        accionesColeccion.setManaged(!enBiblioteca);
+        if (!enBiblioteca) {
+            boolean hayLibros = !coleccionActual.getIdsLibros().isEmpty();
+            botonQuitarLibros.setVisible(hayLibros);
+            botonQuitarLibros.setManaged(hayLibros);
+        }
 
         contadorLabel.setText(visibles.size() == 1
                 ? "1 libro" : visibles.size() + " libros");
@@ -185,6 +417,14 @@ public class BibliotecaController {
         if (vacio) {
             estadoVacioTitulo.setText(textoVacio(totalCatalogo));
             estadoVacioTexto.setText(textoVacioSecundario(totalCatalogo));
+            // The import button belongs to the true empty catalogue only
+            // (DESIGN §9), never to "no results" or to a collection view, and
+            // only administrators may import.
+            boolean importarVisible = coleccionActual == null && totalCatalogo == 0
+                    && usuario != null
+                    && usuario.getRol() == RolUsuario.ADMINISTRADOR;
+            botonImportarVacio.setVisible(importarVisible);
+            botonImportarVacio.setManaged(importarVisible);
             return;
         }
         visibles.forEach(libro -> cuadricula.getChildren().add(crearTarjeta(libro)));
@@ -221,7 +461,9 @@ public class BibliotecaController {
         tarjeta.getStyleClass().add("book-card");
 
         Double progreso = ModeloBiblioteca.progresoLectura(libro.getEstadoLectura());
-        if (progreso != null) {
+        // The display preference (S8) hides the bar on every card when off.
+        if (progreso != null
+                && contexto.getServicioPreferencias().obtener().isMostrarProgreso()) {
             ProgressBar barra = new ProgressBar(progreso);
             barra.getStyleClass().add("book-progress");
             barra.setMaxWidth(Double.MAX_VALUE);

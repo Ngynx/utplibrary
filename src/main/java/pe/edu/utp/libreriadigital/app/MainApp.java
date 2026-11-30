@@ -10,6 +10,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import pe.edu.utp.libreriadigital.controller.LoginController;
+import pe.edu.utp.libreriadigital.model.Preferencias;
+import pe.edu.utp.libreriadigital.model.TemaVisual;
 import pe.edu.utp.libreriadigital.model.Usuario;
 
 /**
@@ -52,6 +54,10 @@ public class MainApp extends Application {
         try {
             FXMLLoader loader = crearLoader(LOGIN_VIEW_FXML);
             Parent raiz = loader.load();
+            // The stored preferences apply from the very first screen (S8).
+            Preferencias preferencias = contexto.getServicioPreferencias().obtener();
+            raiz.getStyleClass().add(preferencias.getTema().getClaseEstilo());
+            raiz.setStyle("-fx-font-size: " + preferencias.getTamanoFuente().getPixeles() + "px;");
             LoginController controlador = loader.getController();
             controlador.preparar(contexto, usuario -> mostrarVistaPrincipal(stage, usuario));
             aplicarEscena(stage, raiz);
@@ -74,8 +80,13 @@ public class MainApp extends Application {
     }
 
     private void aplicarEscena(Stage stage, Parent raiz) {
-        raiz.getStyleClass().add(
-                pe.edu.utp.libreriadigital.controller.TemaVisual.porDefecto().getClaseEstilo());
+        // preparar/login already chose the stored theme; only screens without
+        // one (e.g. login before preferences load) get the default class.
+        boolean yaTieneTema = raiz.getStyleClass().stream()
+                .anyMatch(clase -> clase.startsWith("tema-"));
+        if (!yaTieneTema) {
+            raiz.getStyleClass().add(TemaVisual.porDefecto().getClaseEstilo());
+        }
         Scene escena = new Scene(raiz);
         URL stylesheet = getClass().getResource(GLOBAL_STYLESHEET);
         if (stylesheet != null) {

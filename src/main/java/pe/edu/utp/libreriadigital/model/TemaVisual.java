@@ -1,4 +1,4 @@
-package pe.edu.utp.libreriadigital.controller;
+package pe.edu.utp.libreriadigital.model;
 
 /**
  * The two visual themes required by DESIGN.md §2.2. Each mode owns one

@@ -1,4 +1,4 @@
-package pe.edu.utp.libreriadigital.controller;
+package pe.edu.utp.libreriadigital.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;

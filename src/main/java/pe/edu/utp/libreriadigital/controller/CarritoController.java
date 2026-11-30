@@ -3,14 +3,11 @@ package pe.edu.utp.libreriadigital.controller;
 import java.util.Objects;
 
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import pe.edu.utp.libreriadigital.app.AppContext;
 import pe.edu.utp.libreriadigital.exception.AutenticacionException;
@@ -76,28 +73,13 @@ public class CarritoController {
 
         listaItems.getChildren().clear();
         for (ItemCompra item : carrito.getItems()) {
-            listaItems.getChildren().add(fila(item));
+            listaItems.getChildren().add(LineasItem.fila(item, "carrito-item"));
         }
 
         Compra.Totales totales = carrito.getTotales();
         subtotalLabel.setText("Subtotal: " + totales.subtotal().toPlainString());
         igvLabel.setText("IGV (18%): " + totales.igv().toPlainString());
         totalLabel.setText("Total: " + totales.total().toPlainString());
-    }
-
-    private Node fila(ItemCompra item) {
-        Label izquierda = new Label(item.getTitulo() + " × " + item.getCantidad());
-        izquierda.getStyleClass().add("carrito-item-titulo");
-        izquierda.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(izquierda, Priority.ALWAYS);
-
-        Label derecha = new Label(item.getSubtotal().toPlainString());
-        derecha.getStyleClass().add("carrito-item-importe");
-
-        HBox fila = new HBox(12, izquierda, derecha);
-        fila.setAlignment(Pos.CENTER_LEFT);
-        fila.getStyleClass().add("carrito-item");
-        return fila;
     }
 
     @FXML

@@ -19,6 +19,7 @@ import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
 import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.Coleccion;
 import pe.edu.utp.libreriadigital.model.EstadoLectura;
+import pe.edu.utp.libreriadigital.model.FormatoLibro;
 import pe.edu.utp.libreriadigital.model.Libro;
 import pe.edu.utp.libreriadigital.model.Usuario;
 
@@ -44,6 +45,7 @@ public class DetalleController {
     private CarritoModelo carrito;
     private Libro libro;
     private Runnable alVolver;
+    private Runnable alLeer;
 
     @FXML
     private VBox raiz;
@@ -76,19 +78,22 @@ public class DetalleController {
     @FXML
     private Button botonAgregarCarrito;
     @FXML
+    private Button botonLeer;
+    @FXML
     private MenuButton botonColeccion;
 
     /**
-     * Binds context, user, cart, book and the back action, then paints the
-     * screen.
+     * Binds context, user, cart, book, the back action and the read action,
+     * then paints the screen.
      */
     public void preparar(AppContext contexto, Usuario usuario, CarritoModelo carrito,
-            Libro libro, Runnable alVolver) {
+            Libro libro, Runnable alVolver, Runnable alLeer) {
         this.contexto = Objects.requireNonNull(contexto);
         this.usuario = Objects.requireNonNull(usuario);
         this.carrito = Objects.requireNonNull(carrito);
         this.libro = Objects.requireNonNull(libro);
         this.alVolver = Objects.requireNonNull(alVolver);
+        this.alLeer = Objects.requireNonNull(alLeer);
         pintar();
         refrescarColeccionesMenu();
         raiz.widthProperty().addListener((obs, anterior, nuevo) -> ajustarAlAncho(nuevo.doubleValue()));
@@ -145,6 +150,14 @@ public class DetalleController {
         botonFavorito.setText(libro.isFavorito()
                 ? "Quitar de favoritos."
                 : "Marcar como favorito.");
+
+        // Only an imported EPUB can open the reader (S9); PDF stays hidden
+        // until its dependency decision is made (log L8).
+        boolean sePuedeLeer = libro.getFormato() == FormatoLibro.EPUB
+                && libro.getRutaArchivo() != null
+                && !libro.getRutaArchivo().isBlank();
+        botonLeer.setVisible(sePuedeLeer);
+        botonLeer.setManaged(sePuedeLeer);
 
         Portadas.rellenar(portada, libro, 220, 308);
     }
@@ -207,6 +220,12 @@ public class DetalleController {
     @FXML
     private void agregarAlCarrito() {
         carrito.agregar(libro);
+    }
+
+    /** Opens the reader for this imported EPUB (DESIGN §6, S9). */
+    @FXML
+    private void leer() {
+        alLeer.run();
     }
 
     @FXML

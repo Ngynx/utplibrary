@@ -1,10 +1,13 @@
 package pe.edu.utp.libreriadigital.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
@@ -38,7 +41,8 @@ class ServicioLibrosTest {
     @BeforeEach
     void configurar() throws Exception {
         archivo = directorio.resolve("libros.xml");
-        servicio = new ServicioLibros(new RepositorioXml<>(archivo, new LibroConversor()));
+        servicio = new ServicioLibros(new RepositorioXml<>(archivo, new LibroConversor()),
+                directorio.resolve("datos"));
         carlos = new Administrador("87654321", "Carlos Ruiz", "912345678");
         ana = new Cliente("12345678", "Ana Torres", "987654321");
     }
@@ -135,5 +139,54 @@ class ServicioLibrosTest {
         List<Libro> todos = servicio.listar(ana);
         assertEquals(2, todos.size());
         assertEquals("Clean Code", todos.get(0).getTitulo());
+    }
+
+    @Test
+    @DisplayName("registrarImportado copia el archivo al directorio de datos y asigna ruta relativa")
+    void registrarImportadoCopiaArchivo() throws Exception {
+        Path datos = directorio.resolve("datos");
+        ServicioLibros importador = new ServicioLibros(
+                new RepositorioXml<>(archivo, new LibroConversor()), datos);
+        Path origen = directorio.resolve("entrada");
+        Files.createDirectories(origen);
+        Path archivoLibro = origen.resolve("clean-code.epub");
+        Files.writeString(archivoLibro, "contenido-epub");
+
+        Libro libro = importador.registrarImportado(carlos, archivoLibro, "Clean Code",
+                "Robert C. Martin", "Prentice Hall", LocalDate.of(2008, 8, 1),
+                new BigDecimal("19.90"), "Un clásico de la programación.");
+
+        assertEquals(FormatoLibro.EPUB, libro.getFormato(), "el formato sale de la extension");
+        assertEquals("Un clásico de la programación.", libro.getDescripcion());
+        assertNotNull(libro.getRutaArchivo(), "el libro importado conserva la ruta");
+        assertFalse(libro.getRutaArchivo().startsWith("/"),
+                "la ruta debe ser relativa al directorio de datos");
+        Path guardado = datos.resolve(libro.getRutaArchivo());
+        assertTrue(Files.exists(guardado), "el archivo debe copiarse junto a los datos");
+        assertEquals("contenido-epub", Files.readString(guardado),
+                "la copia conserva el contenido original");
+    }
+
+    @Test
+    @DisplayName("registrarImportado exige administrador y extension EPUB/PDF")
+    void registrarImportadoValidaRolYFormato() throws Exception {
+        Path datos = directorio.resolve("datos");
+        ServicioLibros importador = new ServicioLibros(
+                new RepositorioXml<>(archivo, new LibroConversor()), datos);
+        Path archivoLibro = directorio.resolve("libro.epub");
+        Files.writeString(archivoLibro, "x");
+
+        assertThrows(AutorizacionException.class, () -> importador.registrarImportado(
+                ana, archivoLibro, "Titulo", "Autor", "Editorial",
+                null, new BigDecimal("10.00"), ""),
+                "un cliente no puede importar libros");
+
+        Path notas = directorio.resolve("notas.txt");
+        Files.writeString(notas, "x");
+        assertThrows(DatoInvalidoException.class, () -> importador.registrarImportado(
+                carlos, notas, "Titulo", "Autor", "Editorial",
+                null, new BigDecimal("10.00"), ""),
+                "solo se admiten archivos EPUB o PDF");
+        assertFalse(Files.exists(datos.resolve("libros")), "un formato invalido no copia nada");
     }
 }

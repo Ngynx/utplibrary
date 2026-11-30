@@ -42,6 +42,10 @@
                     styleClass="sidebar-item" onAction="#crearColeccion"/>
 
             <Region VBox.vgrow="ALWAYS"/>
+            <Button fx:id="botonCompras" text="Compras" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#abrirCompras"/>
+            <Button fx:id="botonConfiguracion" text="Configuración" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#abrirConfiguracion"/>
             <Button fx:id="botonInformacion" text="Información" maxWidth="Infinity"
                     styleClass="sidebar-item" onAction="#mostrarInformacion"/>
         </VBox>
@@ -58,6 +62,8 @@
 
             <TextField fx:id="campoBusqueda" promptText="Buscar por título, autor o editorial"
                        prefWidth="300.0" styleClass="text-field, search-field"/>
+            <Button fx:id="botonImportar" text="Importar"
+                    styleClass="boton-icono" onAction="#importar"/>
             <Button fx:id="botonCarrito" text="Carrito (0)"
                     styleClass="boton-icono" onAction="#abrirCarrito"/>
             <Button fx:id="botonTema" text="Modo oscuro"

@@ -9,17 +9,21 @@ import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.Coleccion;
 import pe.edu.utp.libreriadigital.model.Compra;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.Preferencias;
 import pe.edu.utp.libreriadigital.model.Usuario;
 import pe.edu.utp.libreriadigital.persistence.ColeccionConversor;
 import pe.edu.utp.libreriadigital.persistence.CompraConversor;
 import pe.edu.utp.libreriadigital.persistence.LibroConversor;
+import pe.edu.utp.libreriadigital.persistence.PreferenciasConversor;
 import pe.edu.utp.libreriadigital.persistence.UsuarioConversor;
 import pe.edu.utp.libreriadigital.repository.Repositorio;
 import pe.edu.utp.libreriadigital.repository.RepositorioXml;
 import pe.edu.utp.libreriadigital.service.ServicioAutenticacion;
 import pe.edu.utp.libreriadigital.service.ServicioColecciones;
 import pe.edu.utp.libreriadigital.service.ServicioCompras;
+import pe.edu.utp.libreriadigital.service.ServicioLectura;
 import pe.edu.utp.libreriadigital.service.ServicioLibros;
+import pe.edu.utp.libreriadigital.service.ServicioPreferencias;
 
 /**
  * Composition root of the application: builds every XML repository and
@@ -33,11 +37,14 @@ public class AppContext {
     private final Repositorio<Libro> libros;
     private final Repositorio<Compra> compras;
     private final Repositorio<Coleccion> colecciones;
+    private final Repositorio<Preferencias> preferencias;
 
     private final ServicioAutenticacion servicioAutenticacion;
     private final ServicioLibros servicioLibros;
     private final ServicioColecciones servicioColecciones;
     private final ServicioCompras servicioCompras;
+    private final ServicioPreferencias servicioPreferencias;
+    private final ServicioLectura servicioLectura;
 
     public AppContext(Path directorioDatos) throws PersistenciaException {
         this.directorioDatos = Objects.requireNonNull(directorioDatos,
@@ -57,11 +64,15 @@ public class AppContext {
                 new CompraConversor());
         this.colecciones = new RepositorioXml<>(directorioDatos.resolve("colecciones.xml"),
                 new ColeccionConversor());
+        this.preferencias = new RepositorioXml<>(directorioDatos.resolve("preferencias.xml"),
+                new PreferenciasConversor());
 
         this.servicioAutenticacion = new ServicioAutenticacion(usuarios);
-        this.servicioLibros = new ServicioLibros(libros);
+        this.servicioLibros = new ServicioLibros(libros, directorioDatos);
         this.servicioColecciones = new ServicioColecciones(colecciones, libros);
         this.servicioCompras = new ServicioCompras(compras, libros);
+        this.servicioPreferencias = new ServicioPreferencias(preferencias);
+        this.servicioLectura = new ServicioLectura(directorioDatos);
     }
 
     /** Builds a context over the per-user default data directory. */
@@ -90,6 +101,10 @@ public class AppContext {
         return colecciones;
     }
 
+    public Repositorio<Preferencias> getRepositorioPreferencias() {
+        return preferencias;
+    }
+
     public ServicioAutenticacion getServicioAutenticacion() {
         return servicioAutenticacion;
     }
@@ -104,6 +119,14 @@ public class AppContext {
 
     public ServicioCompras getServicioCompras() {
         return servicioCompras;
+    }
+
+    public ServicioPreferencias getServicioPreferencias() {
+        return servicioPreferencias;
+    }
+
+    public ServicioLectura getServicioLectura() {
+        return servicioLectura;
     }
 
     public long contarUsuarios() {

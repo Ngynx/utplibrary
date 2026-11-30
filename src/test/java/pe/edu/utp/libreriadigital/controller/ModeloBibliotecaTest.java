@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import pe.edu.utp.libreriadigital.model.EstadoLectura;
 import pe.edu.utp.libreriadigital.model.FormatoLibro;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.VistaBiblioteca;
 
 /**
  * Phase 6 presentation rules: sidebar views, sorting, empty-state messages

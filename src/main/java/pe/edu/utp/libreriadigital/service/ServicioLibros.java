@@ -1,9 +1,14 @@
 package pe.edu.utp.libreriadigital.service;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 
 import pe.edu.utp.libreriadigital.exception.AutenticacionException;
 import pe.edu.utp.libreriadigital.exception.AutorizacionException;
@@ -21,10 +26,16 @@ import pe.edu.utp.libreriadigital.repository.Repositorio;
  */
 public class ServicioLibros {
 
-    private final Repositorio<Libro> libros;
+    /** Subdirectory of the data directory that holds imported book files. */
+    private static final String CARPETA_LIBROS = "libros";
 
-    public ServicioLibros(Repositorio<Libro> libros) {
+    private final Repositorio<Libro> libros;
+    private final Path directorioDatos;
+
+    public ServicioLibros(Repositorio<Libro> libros, Path directorioDatos) {
         this.libros = Objects.requireNonNull(libros, "El repositorio de libros es obligatorio");
+        this.directorioDatos = Objects.requireNonNull(directorioDatos,
+                "El directorio de datos es obligatorio");
     }
 
     /**
@@ -42,6 +53,63 @@ public class ServicioLibros {
         Libro libro = new Libro(titulo, autor, editorial, fechaPublicacion, formato, precio);
         libros.agregar(libro);
         return libro;
+    }
+
+    /**
+     * Imports a book file from disk (administrator only): the EPUB/PDF
+     * extension decides the format, the file is copied into the data
+     * directory and the entry stores a path relative to that directory. When
+     * registration fails, the copy is removed so no orphan file is left.
+     */
+    public Libro registrarImportado(Usuario solicitante, Path archivoOrigen, String titulo,
+            String autor, String editorial, LocalDate fechaPublicacion, BigDecimal precio,
+            String descripcion)
+            throws AutenticacionException, AutorizacionException, PersistenciaException {
+        ReglasAcceso.exigirAdministrador(solicitante);
+        FormatoLibro formato = formatoDesdeExtension(archivoOrigen);
+        Libro libro = new Libro(titulo, autor, editorial, fechaPublicacion, formato, precio);
+        libro.setDescripcion(descripcion == null ? "" : descripcion);
+        Path destino = copiarArchivo(archivoOrigen);
+        libro.setRutaArchivo(directorioDatos.relativize(destino)
+                .toString().replace('\\', '/'));
+        try {
+            libros.agregar(libro);
+        } catch (DatoInvalidoException | PersistenciaException fallo) {
+            try {
+                Files.deleteIfExists(destino);
+            } catch (IOException limpieza) {
+                // Best-effort cleanup: the registration failure is the real error.
+            }
+            throw fallo;
+        }
+        return libro;
+    }
+
+    private FormatoLibro formatoDesdeExtension(Path archivoOrigen) {
+        String nombre = archivoOrigen.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (nombre.endsWith(".epub")) {
+            return FormatoLibro.EPUB;
+        }
+        if (nombre.endsWith(".pdf")) {
+            return FormatoLibro.PDF;
+        }
+        throw new DatoInvalidoException("Formato no admitido: "
+                + archivoOrigen.getFileName() + ". Formatos previstos: EPUB y PDF.");
+    }
+
+    private Path copiarArchivo(Path archivoOrigen) throws PersistenciaException {
+        try {
+            Path carpeta = directorioDatos.resolve(CARPETA_LIBROS);
+            Files.createDirectories(carpeta);
+            String nombreUnico = UUID.randomUUID().toString().substring(0, 8)
+                    + "-" + archivoOrigen.getFileName();
+            Path destino = carpeta.resolve(nombreUnico);
+            Files.copy(archivoOrigen, destino);
+            return destino;
+        } catch (IOException fallo) {
+            throw new PersistenciaException(
+                    "No se pudo copiar el archivo del libro: " + fallo.getMessage(), fallo);
+        }
     }
 
     /**

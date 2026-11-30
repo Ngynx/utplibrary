@@ -1,7 +1,10 @@
 package pe.edu.utp.libreriadigital.controller;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.URL;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 
 import javafx.fxml.FXML;
@@ -15,13 +18,21 @@ import javafx.scene.Parent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import pe.edu.utp.libreriadigital.app.AppContext;
 import pe.edu.utp.libreriadigital.exception.AutenticacionException;
+import pe.edu.utp.libreriadigital.exception.AutorizacionException;
 import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
 import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.Coleccion;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.Preferencias;
+import pe.edu.utp.libreriadigital.model.RolUsuario;
+import pe.edu.utp.libreriadigital.model.SeccionEpub;
+import pe.edu.utp.libreriadigital.model.TamanoFuente;
+import pe.edu.utp.libreriadigital.model.TemaVisual;
 import pe.edu.utp.libreriadigital.model.Usuario;
+import pe.edu.utp.libreriadigital.model.VistaBiblioteca;
 
 /**
  * Application shell controller: sidebar navigation, top bar (search, theme
@@ -36,6 +47,12 @@ public class MainController {
             "/pe/edu/utp/libreriadigital/view/detalles-view.fxml";
     private static final String CARRITO_VIEW =
             "/pe/edu/utp/libreriadigital/view/carrito-view.fxml";
+    private static final String COMPRAS_VIEW =
+            "/pe/edu/utp/libreriadigital/view/compras-view.fxml";
+    private static final String CONFIGURACION_VIEW =
+            "/pe/edu/utp/libreriadigital/view/configuracion-view.fxml";
+    private static final String LECTOR_VIEW =
+            "/pe/edu/utp/libreriadigital/view/lector-view.fxml";
 
     private AppContext contexto;
     private Usuario usuario;
@@ -44,6 +61,8 @@ public class MainController {
     private String seccionActual = "Biblioteca";
     private TemaVisual tema = TemaVisual.porDefecto();
     private Button itemSeleccionado;
+    /** Last library sidebar item; restored when leaving the Compras section. */
+    private Button itemBiblioteca;
     /** Session-wide cart shared by details, top bar counter and cart screen. */
     private final CarritoModelo carrito = new CarritoModelo();
 
@@ -62,6 +81,10 @@ public class MainController {
     @FXML
     private Button botonCrearColeccion;
     @FXML
+    private Button botonCompras;
+    @FXML
+    private Button botonConfiguracion;
+    @FXML
     private Button botonInformacion;
     @FXML
     private Label tituloSeccion;
@@ -69,6 +92,8 @@ public class MainController {
     private TextField campoBusqueda;
     @FXML
     private Button botonCarrito;
+    @FXML
+    private Button botonImportar;
     @FXML
     private Button botonTema;
     @FXML
@@ -82,9 +107,33 @@ public class MainController {
         carrito.setAlCambiar(this::actualizarContadorCarrito);
         actualizarContadorCarrito();
 
+        // Stored preferences apply at startup (S8): theme, font size and the
+        // first library section.
+        Preferencias preferencias = contexto.getServicioPreferencias().obtener();
+        aplicarTema(preferencias.getTema());
+        aplicarTamanoFuente(preferencias.getTamanoFuente());
+
         cargarVistaBiblioteca();
         refrescarColecciones();
-        seleccionarVista(VistaBiblioteca.TODOS, botonTodos);
+        seleccionarVista(preferencias.getVistaInicial(),
+                botonDe(preferencias.getVistaInicial()));
+
+        // Import is an administrator-only action (DESIGN §9): hide it from
+        // customers both in the top bar and in the empty state.
+        boolean puedeImportar = usuario.getRol() == RolUsuario.ADMINISTRADOR;
+        botonImportar.setVisible(puedeImportar);
+        botonImportar.setManaged(puedeImportar);
+        biblioteca.alImportar(this::importar);
+
+        biblioteca.alCambiarColeccion(coleccion -> {
+            refrescarColecciones();
+            if (coleccion == null) {
+                seleccionarVista(VistaBiblioteca.TODOS, botonTodos);
+            } else {
+                seccionActual = coleccion.getNombre();
+                tituloSeccion.setText(seccionActual);
+            }
+        });
 
         campoBusqueda.textProperty().addListener((obs, anterior, texto) -> {
             if (biblioteca.estaEnColeccion()) {
@@ -134,9 +183,11 @@ public class MainController {
 
     private void seleccionarVista(VistaBiblioteca vista, Button item) {
         marcarSeleccionado(item);
+        itemBiblioteca = itemSeleccionado;
         seccionActual = etiquetaDeVista(vista);
         tituloSeccion.setText(seccionActual);
         biblioteca.seleccionarVista(vista);
+        areaContenido.getChildren().setAll(vistaBiblioteca);
     }
 
     private String etiquetaDeVista(VistaBiblioteca vista) {
@@ -145,6 +196,15 @@ public class MainController {
             case RECIENTES -> "Recientes";
             case FAVORITOS -> "Favoritos";
             case DESCARGADOS -> "Descargados";
+        };
+    }
+
+    private Button botonDe(VistaBiblioteca vista) {
+        return switch (vista) {
+            case TODOS -> botonTodos;
+            case RECIENTES -> botonRecientes;
+            case FAVORITOS -> botonFavoritos;
+            case DESCARGADOS -> botonDescargados;
         };
     }
 
@@ -189,9 +249,11 @@ public class MainController {
     private void abrirColeccion(Coleccion coleccion, Button item) {
         campoBusqueda.clear();
         marcarSeleccionado(item);
+        itemBiblioteca = itemSeleccionado;
         seccionActual = coleccion.getNombre();
         tituloSeccion.setText(seccionActual);
         biblioteca.mostrarColeccion(coleccion);
+        areaContenido.getChildren().setAll(vistaBiblioteca);
     }
 
     /** Replaces the content area with the book's details screen (DESIGN §5). */
@@ -204,11 +266,37 @@ public class MainController {
             FXMLLoader loader = new FXMLLoader(recurso);
             VBox vista = loader.load();
             DetalleController controlador = loader.getController();
-            controlador.preparar(contexto, usuario, carrito, libro, this::volverABiblioteca);
+            controlador.preparar(contexto, usuario, carrito, libro,
+                    this::volverABiblioteca, () -> abrirLector(libro));
             tituloSeccion.setText(libro.getTitulo());
             areaContenido.getChildren().setAll(vista);
         } catch (IOException fallo) {
             mostrarError("No se pudieron cargar los detalles", fallo.getMessage());
+        }
+    }
+
+    /**
+     * Replaces the content area with the reader screen (DESIGN §6, S9).
+     * The screen is transient: it never marks a sidebar section, so going
+     * back always returns to the library.
+     */
+    private void abrirLector(Libro libro) {
+        try {
+            List<SeccionEpub> secciones = contexto.getServicioLectura()
+                    .cargarSecciones(libro);
+            URL recurso = getClass().getResource(LECTOR_VIEW);
+            if (recurso == null) {
+                throw new IOException("No se encontro el recurso: " + LECTOR_VIEW);
+            }
+            FXMLLoader loader = new FXMLLoader(recurso);
+            Parent vista = loader.load();
+            LectorController controlador = loader.getController();
+            controlador.preparar(contexto, libro, secciones,
+                    this::volverABiblioteca);
+            tituloSeccion.setText("Lector");
+            areaContenido.getChildren().setAll(vista);
+        } catch (DatoInvalidoException | IOException fallo) {
+            mostrarError("No se pudo abrir el lector", fallo.getMessage());
         }
     }
 
@@ -231,8 +319,66 @@ public class MainController {
         }
     }
 
+    /** Replaces the content area with the purchase history (S5). */
+    @FXML
+    private void abrirCompras() {
+        try {
+            URL recurso = getClass().getResource(COMPRAS_VIEW);
+            if (recurso == null) {
+                throw new IOException("No se encontro el recurso: " + COMPRAS_VIEW);
+            }
+            FXMLLoader loader = new FXMLLoader(recurso);
+            Parent vista = loader.load();
+            ComprasController controlador = loader.getController();
+            controlador.preparar(contexto, usuario, this::volverABiblioteca);
+            campoBusqueda.clear();
+            marcarSeleccionado(botonCompras);
+            tituloSeccion.setText("Compras");
+            areaContenido.getChildren().setAll(vista);
+        } catch (IOException fallo) {
+            mostrarError("No se pudo cargar el historial de compras", fallo.getMessage());
+        }
+    }
+
+    /**
+     * Imports a book file (DESIGN §9): pick an EPUB/PDF from disk, collect
+     * its metadata and register it through the catalogue service, which
+     * copies the file into the data directory.
+     */
+    @FXML
+    private void importar() {
+        FileChooser selector = new FileChooser();
+        selector.setTitle("Importar libro");
+        selector.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Libros digitales (EPUB, PDF)",
+                        "*.epub", "*.EPUB", "*.pdf", "*.PDF"),
+                new FileChooser.ExtensionFilter("Todos los archivos", "*.*"));
+        File archivo = selector.showOpenDialog(raiz.getScene().getWindow());
+        if (archivo == null) {
+            return;
+        }
+        FormularioImportacion.mostrar(raiz.getScene().getWindow(), archivo.getName())
+                .ifPresent(datos -> registrarImportacion(archivo.toPath(), datos));
+    }
+
+    private void registrarImportacion(Path archivoOrigen,
+            FormularioImportacion.DatosImportacion datos) {
+        try {
+            contexto.getServicioLibros().registrarImportado(usuario, archivoOrigen,
+                    datos.titulo(), datos.autor(), datos.editorial(),
+                    datos.fechaPublicacion(), datos.precio(), datos.descripcion());
+            biblioteca.actualizar();
+        } catch (AutenticacionException | AutorizacionException
+                | DatoInvalidoException | PersistenciaException fallo) {
+            mostrarError("No se pudo importar el libro", fallo.getMessage());
+        }
+    }
+
     /** Returns to the library, refreshing it so changes show up. */
     private void volverABiblioteca() {
+        if (itemBiblioteca != null) {
+            marcarSeleccionado(itemBiblioteca);
+        }
         areaContenido.getChildren().setAll(vistaBiblioteca);
         tituloSeccion.setText(seccionActual);
         biblioteca.actualizar();
@@ -250,14 +396,59 @@ public class MainController {
         itemSeleccionado = item;
     }
 
+    /**
+     * Applies the theme to the shell root and keeps the toggle label in
+     * sync. Operates on the root node itself so it also works during
+     * startup, before the scene exists.
+     */
+    private void aplicarTema(TemaVisual nuevo) {
+        tema = Objects.requireNonNull(nuevo, "El tema es obligatorio");
+        botonTema.setText(tema == TemaVisual.CLARO ? "Modo oscuro" : "Modo claro");
+        raiz.getStyleClass().remove(TemaVisual.CLARO.getClaseEstilo());
+        raiz.getStyleClass().remove(TemaVisual.OSCURO.getClaseEstilo());
+        raiz.getStyleClass().add(tema.getClaseEstilo());
+    }
+
+    /** Applies the global default font size to the whole application (S8). */
+    private void aplicarTamanoFuente(TamanoFuente tamano) {
+        raiz.setStyle("-fx-font-size: "
+                + Objects.requireNonNull(tamano, "El tamano es obligatorio")
+                        .getPixeles()
+                + "px;");
+    }
+
     @FXML
     private void alternarTema() {
-        tema = TemaVisual.siguiente(tema);
-        botonTema.setText(tema == TemaVisual.CLARO ? "Modo oscuro" : "Modo claro");
-        Parent raizEscena = raiz.getScene().getRoot();
-        raizEscena.getStyleClass().remove(TemaVisual.CLARO.getClaseEstilo());
-        raizEscena.getStyleClass().remove(TemaVisual.OSCURO.getClaseEstilo());
-        raizEscena.getStyleClass().add(tema.getClaseEstilo());
+        TemaVisual nuevo = TemaVisual.siguiente(tema);
+        aplicarTema(nuevo);
+        try {
+            contexto.getServicioPreferencias().guardar(
+                    contexto.getServicioPreferencias().obtener().conTema(nuevo));
+        } catch (PersistenciaException fallo) {
+            mostrarError("No se pudo guardar el tema", fallo.getMessage());
+        }
+    }
+
+    /** Replaces the content area with the preferences screen (S8). */
+    @FXML
+    private void abrirConfiguracion() {
+        try {
+            URL recurso = getClass().getResource(CONFIGURACION_VIEW);
+            if (recurso == null) {
+                throw new IOException("No se encontro el recurso: " + CONFIGURACION_VIEW);
+            }
+            FXMLLoader loader = new FXMLLoader(recurso);
+            Parent vista = loader.load();
+            ConfiguracionController controlador = loader.getController();
+            controlador.preparar(contexto, usuario, this::volverABiblioteca,
+                    this::aplicarTema, this::aplicarTamanoFuente);
+            campoBusqueda.clear();
+            marcarSeleccionado(botonConfiguracion);
+            tituloSeccion.setText("Configuración");
+            areaContenido.getChildren().setAll(vista);
+        } catch (IOException fallo) {
+            mostrarError("No se pudo cargar la configuración", fallo.getMessage());
+        }
     }
 
     @FXML
