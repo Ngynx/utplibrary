@@ -11,5 +11,9 @@ public enum VistaBiblioteca {
     /** Books marked as favourite. */
     FAVORITOS,
     /** Books marked as downloaded. */
-    DESCARGADOS
+    DESCARGADOS,
+    /** Books whose reading state is {@code LEIDO}. */
+    LEIDOS,
+    /** Books whose reading state is not {@code LEIDO}. */
+    NO_LEIDOS
 }

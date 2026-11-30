@@ -73,6 +73,40 @@ class ModeloBibliotecaTest {
     }
 
     @Test
+    @DisplayName("Leídos keeps only finished books")
+    void vistaLeidosFiltra() {
+        List<Libro> catalogo = List.of(
+                libro("Terminado", "Autor", false, false, LocalDate.of(2026, 1, 1)),
+                libro("En curso", "Autor", false, false, LocalDate.of(2026, 1, 2)));
+        catalogo.get(0).setEstadoLectura(EstadoLectura.LEIDO);
+        catalogo.get(1).setEstadoLectura(EstadoLectura.EN_LECTURA);
+        modelo.setVista(VistaBiblioteca.LEIDOS);
+
+        List<Libro> resultado = modelo.aplicar(catalogo);
+
+        assertEquals(1, resultado.size());
+        assertEquals("Terminado", resultado.get(0).getTitulo());
+    }
+
+    @Test
+    @DisplayName("No leídos keeps unread and in-progress books")
+    void vistaNoLeidosFiltra() {
+        List<Libro> catalogo = List.of(
+                libro("Terminado", "Autor", false, false, LocalDate.of(2026, 1, 1)),
+                libro("Sin leer", "Autor", false, false, LocalDate.of(2026, 1, 2)),
+                libro("En curso", "Autor", false, false, LocalDate.of(2026, 1, 3)));
+        catalogo.get(0).setEstadoLectura(EstadoLectura.LEIDO);
+        catalogo.get(2).setEstadoLectura(EstadoLectura.EN_LECTURA);
+        modelo.setVista(VistaBiblioteca.NO_LEIDOS);
+
+        List<Libro> resultado = modelo.aplicar(catalogo);
+
+        assertEquals(2, resultado.size());
+        assertTrue(resultado.stream()
+                .noneMatch(libro -> libro.getEstadoLectura() == EstadoLectura.LEIDO));
+    }
+
+    @Test
     @DisplayName("Recientes sorts by incorporation date, newest first")
     void vistaRecientesOrdenaPorFecha() {
         List<Libro> catalogo = List.of(
@@ -118,6 +152,24 @@ class ModeloBibliotecaTest {
         modelo.setOrden(OrdenBiblioteca.AUTOR);
 
         assertEquals("Dos", modelo.aplicar(catalogo).get(0).getTitulo());
+    }
+
+    @Test
+    @DisplayName("Última lectura sorts newest first with never-read books last")
+    void ordenUltimaLecturaMasRecientePrimero() {
+        List<Libro> catalogo = List.of(
+                libro("Nunca", "Autor", false, false, LocalDate.of(2026, 1, 1)),
+                libro("Vieja", "Autor", false, false, LocalDate.of(2026, 1, 2)),
+                libro("Reciente", "Autor", false, false, LocalDate.of(2026, 1, 3)));
+        catalogo.get(1).setFechaUltimaLectura(LocalDate.of(2026, 5, 1));
+        catalogo.get(2).setFechaUltimaLectura(LocalDate.of(2026, 9, 1));
+        modelo.setOrden(OrdenBiblioteca.ULTIMA_LECTURA);
+
+        List<Libro> resultado = modelo.aplicar(catalogo);
+
+        assertEquals("Reciente", resultado.get(0).getTitulo());
+        assertEquals("Vieja", resultado.get(1).getTitulo());
+        assertEquals("Nunca", resultado.get(2).getTitulo());
     }
 
     @Test

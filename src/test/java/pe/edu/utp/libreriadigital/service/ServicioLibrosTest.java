@@ -123,6 +123,64 @@ class ServicioLibrosTest {
     }
 
     @Test
+    @DisplayName("Abrir el lector registra la apertura sin degradar un libro leído")
+    void aperturaDeLecturaActualizaEstadoYFecha() throws Exception {
+        Libro libro = registrar(ejemplo());
+
+        servicio.registrarAperturaLectura(ana, libro.getId());
+
+        assertEquals(EstadoLectura.EN_LECTURA, libro.getEstadoLectura());
+        assertEquals(LocalDate.now(), libro.getFechaUltimaLectura());
+
+        servicio.setEstadoLectura(ana, libro.getId(), EstadoLectura.LEIDO);
+        servicio.registrarAperturaLectura(ana, libro.getId());
+
+        assertEquals(EstadoLectura.LEIDO, libro.getEstadoLectura());
+        assertEquals(LocalDate.now(), libro.getFechaUltimaLectura());
+    }
+
+    @Test
+    @DisplayName("Marcar leído estampa la fecha; marcar sin leer la conserva")
+    void marcarLeidoYSinLeido() throws Exception {
+        Libro libro = registrar(ejemplo());
+
+        servicio.marcarLeido(ana, libro.getId());
+        assertEquals(EstadoLectura.LEIDO, libro.getEstadoLectura());
+        assertEquals(LocalDate.now(), libro.getFechaUltimaLectura());
+
+        servicio.marcarSinLeido(ana, libro.getId());
+        assertEquals(EstadoLectura.SIN_LEER, libro.getEstadoLectura());
+        assertEquals(LocalDate.now(), libro.getFechaUltimaLectura(),
+                "la fecha queda como historial");
+    }
+
+    @Test
+    @DisplayName("El ciclo de vida del estado se persiste en disco")
+    void cicloDeVidaSePersiste() throws Exception {
+        Libro libro = registrar(ejemplo());
+
+        servicio.registrarAperturaLectura(ana, libro.getId());
+
+        Libro recargado = new RepositorioXml<>(archivo, new LibroConversor())
+                .buscarPorId(libro.getId()).orElseThrow();
+        assertEquals(EstadoLectura.EN_LECTURA, recargado.getEstadoLectura());
+        assertEquals(LocalDate.now(), recargado.getFechaUltimaLectura());
+    }
+
+    @Test
+    @DisplayName("El ciclo de vida exige sesión y libro existente")
+    void cicloDeVidaValida() {
+        assertThrows(AutenticacionException.class,
+                () -> servicio.registrarAperturaLectura(null, "x"));
+        assertThrows(DatoInvalidoException.class,
+                () -> servicio.registrarAperturaLectura(ana, "no-existe"));
+        assertThrows(AutenticacionException.class,
+                () -> servicio.marcarLeido(null, "x"));
+        assertThrows(AutenticacionException.class,
+                () -> servicio.marcarSinLeido(null, "x"));
+    }
+
+    @Test
     @DisplayName("Las consultas exigen usuario autenticado")
     void consultasExigenSesion() {
         assertThrows(AutenticacionException.class, () -> servicio.listar(null));

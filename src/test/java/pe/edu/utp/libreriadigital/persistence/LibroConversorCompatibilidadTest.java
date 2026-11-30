@@ -68,6 +68,7 @@ class LibroConversorCompatibilidadTest {
         assertEquals("Libro Legado", cargado.getTitulo());
         assertEquals(true, cargado.isFavorito());
         assertEquals(EstadoLectura.EN_LECTURA, cargado.getEstadoLectura());
+        assertNull(cargado.getFechaUltimaLectura());
         assertEquals(hashAntes, sha256(archivo), "la lectura no debe modificar el archivo");
     }
 
@@ -86,17 +87,19 @@ class LibroConversorCompatibilidadTest {
         assertNull(cargado.getRutaArchivo());
         assertNull(cargado.getFechaPublicacion());
         assertNull(cargado.getRutaPortada());
+        assertNull(cargado.getFechaUltimaLectura());
     }
 
     @Test
-    @DisplayName("Round-trip conserva los catorce campos del libro")
-    void roundTripConservaLosCatorceCampos() throws Exception {
+    @DisplayName("Round-trip conserva los quince campos del libro")
+    void roundTripConservaLosQuinceCampos() throws Exception {
         Libro original = new Libro("rt-1", "Titulo RT", "Autor RT", "Editorial RT",
                 LocalDate.of(2021, 3, 9), FormatoLibro.PDF, new BigDecimal("99.99"));
         original.setFavorito(true);
         original.setDescargado(true);
         original.setEstadoLectura(EstadoLectura.LEIDO);
         original.setFechaIncorporacion(LocalDate.of(2026, 2, 2));
+        original.setFechaUltimaLectura(LocalDate.of(2026, 2, 3));
         original.setRutaPortada("/covers/rt.png");
         original.setDescripcion("Descripcion completa.");
         original.setRutaArchivo("/files/rt.pdf");
@@ -121,5 +124,6 @@ class LibroConversorCompatibilidadTest {
         assertEquals(original.getDescripcion(), restaurado.getDescripcion());
         assertEquals(original.getRutaArchivo(), restaurado.getRutaArchivo());
         assertEquals(original.getFechaIncorporacion(), restaurado.getFechaIncorporacion());
+        assertEquals(original.getFechaUltimaLectura(), restaurado.getFechaUltimaLectura());
     }
 }

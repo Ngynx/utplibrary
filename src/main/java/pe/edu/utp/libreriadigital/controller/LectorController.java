@@ -6,6 +6,7 @@ import java.util.Objects;
 
 import javafx.animation.FadeTransition;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -17,11 +18,15 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.util.Duration;
 import pe.edu.utp.libreriadigital.app.AppContext;
+import pe.edu.utp.libreriadigital.exception.AutenticacionException;
 import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
+import pe.edu.utp.libreriadigital.exception.PersistenciaException;
+import pe.edu.utp.libreriadigital.model.EstadoLectura;
 import pe.edu.utp.libreriadigital.model.Libro;
 import pe.edu.utp.libreriadigital.model.Preferencias;
 import pe.edu.utp.libreriadigital.model.SeccionEpub;
 import pe.edu.utp.libreriadigital.model.TemaVisual;
+import pe.edu.utp.libreriadigital.model.Usuario;
 
 /**
  * Reader screen (DESIGN §6): a distraction-free area that renders the
@@ -53,10 +58,13 @@ public class LectorController {
     private static final String MARGEN_MEDIO = "Medio";
 
     private AppContext contexto;
+    private Usuario usuario;
     private Libro libro;
     private List<SeccionEpub> secciones;
     private Runnable alVolver;
     private int indice;
+    /** True after a state-update failure was already reported (alert once). */
+    private boolean avisoEstadoFallido;
     private FadeTransition transicion;
 
     @FXML
@@ -95,15 +103,16 @@ public class LectorController {
     private ComboBox<String> margenesCombo;
 
     /**
-     * Binds context, book, sections and the back action, seeds the
-     * personalisation controls from the saved preferences and shows the
-     * first section.
+     * Binds context, user, book, sections and the back action, seeds the
+     * personalisation controls from the saved preferences, records the
+     * reading opening (S1) and shows the first section.
      *
      * @param secciones readable sections in order; must not be empty
      */
-    public void preparar(AppContext contexto, Libro libro,
+    public void preparar(AppContext contexto, Usuario usuario, Libro libro,
             List<SeccionEpub> secciones, Runnable alVolver) {
         this.contexto = Objects.requireNonNull(contexto);
+        this.usuario = Objects.requireNonNull(usuario);
         this.libro = Objects.requireNonNull(libro);
         Objects.requireNonNull(secciones, "Las secciones son obligatorias");
         if (secciones.isEmpty()) {
@@ -119,7 +128,23 @@ public class LectorController {
         vincularControles();
         aplicarEstilo();
         aplicarTema();
+        registrarApertura();
         mostrarSeccion();
+    }
+
+    /**
+     * Stamps the latest-read date and moves a never-read book into
+     * EN_LECTURA (S1). A persistence failure never blocks reading: it is
+     * reported once and the reader stays usable.
+     */
+    private void registrarApertura() {
+        try {
+            contexto.getServicioLibros()
+                    .registrarAperturaLectura(usuario, libro.getId());
+        } catch (AutenticacionException | PersistenciaException
+                | DatoInvalidoException fallo) {
+            avisarFalloEstado("No se pudo registrar la lectura", fallo.getMessage());
+        }
     }
 
     /** Seeds the combos: preferences first, session defaults for the rest. */
@@ -202,7 +227,37 @@ public class LectorController {
         botonAnterior.setDisable(indice == 0);
         botonSiguiente.setDisable(indice == secciones.size() - 1);
         panelLectura.setVvalue(0);
+        marcarLeidoSiEsUltima();
         transicionSuave();
+    }
+
+    /**
+     * Reaching the last section records LEIDO (S1), unless the book was
+     * already finished or a previous update already failed (alert once).
+     */
+    private void marcarLeidoSiEsUltima() {
+        if (indice != secciones.size() - 1
+                || libro.getEstadoLectura() == EstadoLectura.LEIDO
+                || avisoEstadoFallido) {
+            return;
+        }
+        try {
+            contexto.getServicioLibros().marcarLeido(usuario, libro.getId());
+        } catch (AutenticacionException | PersistenciaException
+                | DatoInvalidoException fallo) {
+            avisarFalloEstado("No se pudo actualizar el estado de lectura",
+                    fallo.getMessage());
+        }
+    }
+
+    /** Reports a state-update failure once; reading continues either way. */
+    private void avisarFalloEstado(String encabezado, String detalle) {
+        avisoEstadoFallido = true;
+        Alert error = new Alert(Alert.AlertType.ERROR);
+        error.setTitle("Error");
+        error.setHeaderText(encabezado);
+        error.setContentText(detalle == null ? "Error inesperado." : detalle);
+        error.showAndWait();
     }
 
     /** Fades the text in on every section change (§6.3 smooth transitions). */

@@ -77,6 +77,10 @@ public class MainController {
     @FXML
     private Button botonDescargados;
     @FXML
+    private Button botonLeidos;
+    @FXML
+    private Button botonNoLeidos;
+    @FXML
     private VBox panelColecciones;
     @FXML
     private Button botonCrearColeccion;
@@ -181,6 +185,16 @@ public class MainController {
         seleccionarVista(VistaBiblioteca.DESCARGADOS, botonDescargados);
     }
 
+    @FXML
+    private void seleccionarLeidos() {
+        seleccionarVista(VistaBiblioteca.LEIDOS, botonLeidos);
+    }
+
+    @FXML
+    private void seleccionarNoLeidos() {
+        seleccionarVista(VistaBiblioteca.NO_LEIDOS, botonNoLeidos);
+    }
+
     private void seleccionarVista(VistaBiblioteca vista, Button item) {
         marcarSeleccionado(item);
         itemBiblioteca = itemSeleccionado;
@@ -196,6 +210,8 @@ public class MainController {
             case RECIENTES -> "Recientes";
             case FAVORITOS -> "Favoritos";
             case DESCARGADOS -> "Descargados";
+            case LEIDOS -> "Leídos";
+            case NO_LEIDOS -> "No leídos";
         };
     }
 
@@ -205,6 +221,8 @@ public class MainController {
             case RECIENTES -> botonRecientes;
             case FAVORITOS -> botonFavoritos;
             case DESCARGADOS -> botonDescargados;
+            case LEIDOS -> botonLeidos;
+            case NO_LEIDOS -> botonNoLeidos;
         };
     }
 
@@ -291,7 +309,7 @@ public class MainController {
             FXMLLoader loader = new FXMLLoader(recurso);
             Parent vista = loader.load();
             LectorController controlador = loader.getController();
-            controlador.preparar(contexto, libro, secciones,
+            controlador.preparar(contexto, usuario, libro, secciones,
                     this::volverABiblioteca);
             tituloSeccion.setText("Lector");
             areaContenido.getChildren().setAll(vista);

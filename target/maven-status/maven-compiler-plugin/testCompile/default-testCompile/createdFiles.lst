@@ -23,6 +23,7 @@ pe/edu/utp/libreriadigital/service/PreferenciasTest.class
 pe/edu/utp/libreriadigital/model/ClienteTest.class
 pe/edu/utp/libreriadigital/controller/ModeloRegistroTest.class
 pe/edu/utp/libreriadigital/service/ServicioColeccionesTest.class
+pe/edu/utp/libreriadigital/view/LectorFalloPersistenciaTest.class
 pe/edu/utp/libreriadigital/controller/ModeloBibliotecaTest.class
 pe/edu/utp/libreriadigital/service/ServicioAutenticacionTest.class
 pe/edu/utp/libreriadigital/service/ExtractorEpubTest.class

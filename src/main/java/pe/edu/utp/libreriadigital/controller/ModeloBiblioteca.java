@@ -53,6 +53,12 @@ public class ModeloBiblioteca {
             case TODOS, RECIENTES -> catalogo;
             case FAVORITOS -> catalogo.stream().filter(Libro::isFavorito).toList();
             case DESCARGADOS -> catalogo.stream().filter(Libro::isDescargado).toList();
+            case LEIDOS -> catalogo.stream()
+                    .filter(libro -> libro.getEstadoLectura() == EstadoLectura.LEIDO)
+                    .toList();
+            case NO_LEIDOS -> catalogo.stream()
+                    .filter(libro -> libro.getEstadoLectura() != EstadoLectura.LEIDO)
+                    .toList();
         };
 
         OrdenBiblioteca ordenEfectivo =
@@ -97,6 +103,10 @@ public class ModeloBiblioteca {
                     .thenComparing(Libro::getId);
             case AUTOR -> Comparator
                     .comparing(Libro::getAutor, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(Libro::getId);
+            case ULTIMA_LECTURA -> Comparator
+                    .comparing(Libro::getFechaUltimaLectura,
+                            Comparator.nullsLast(Comparator.reverseOrder()))
                     .thenComparing(Libro::getId);
         };
     }

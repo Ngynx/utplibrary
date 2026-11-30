@@ -35,6 +35,10 @@
                     styleClass="sidebar-item" onAction="#seleccionarFavoritos"/>
             <Button fx:id="botonDescargados" text="Descargados" maxWidth="Infinity"
                     styleClass="sidebar-item" onAction="#seleccionarDescargados"/>
+            <Button fx:id="botonLeidos" text="Leídos" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#seleccionarLeidos"/>
+            <Button fx:id="botonNoLeidos" text="No leídos" maxWidth="Infinity"
+                    styleClass="sidebar-item" onAction="#seleccionarNoLeidos"/>
 
             <Label text="Colecciones" styleClass="sidebar-seccion"/>
             <VBox fx:id="panelColecciones" spacing="4.0"/>

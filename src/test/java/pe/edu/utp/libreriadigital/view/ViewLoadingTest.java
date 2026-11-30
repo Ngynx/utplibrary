@@ -35,6 +35,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
@@ -117,6 +118,130 @@ class ViewLoadingTest {
         assertNotNull(combo, "el combo de orden debe existir");
         assertTrue(combo.getStyleClass().contains("orden-combo"),
                 "el combo de orden debe tener la clase orden-combo");
+    }
+
+    @Test
+    @DisplayName("The sort combo offers Última lectura and orders the grid by it")
+    void ordenUltimaLecturaEnCombo(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Libro leidoViejo = contexto.getServicioLibros().registrar(admin, "Leido Viejo",
+                "Autor", "Editorial", null, FormatoLibro.EPUB, new BigDecimal("10.00"));
+        Libro leidoReciente = contexto.getServicioLibros().registrar(admin, "Leido Reciente",
+                "Autor", "Editorial", null, FormatoLibro.EPUB, new BigDecimal("10.00"));
+        contexto.getServicioLibros().registrar(admin, "Nunca Leido",
+                "Autor", "Editorial", null, FormatoLibro.EPUB, new BigDecimal("10.00"));
+        // Fechas distintas sobre las instancias en memoria del repositorio.
+        contexto.getServicioLibros().listar(admin).stream()
+                .filter(libro -> libro.getId().equals(leidoViejo.getId()))
+                .findFirst().orElseThrow()
+                .setFechaUltimaLectura(LocalDate.of(2026, 5, 1));
+        contexto.getServicioLibros().listar(admin).stream()
+                .filter(libro -> libro.getId().equals(leidoReciente.getId()))
+                .findFirst().orElseThrow()
+                .setFechaUltimaLectura(LocalDate.of(2026, 9, 1));
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/biblioteca-view.fxml"));
+        Parent vista = loader.load();
+        BibliotecaController controlador = loader.getController();
+        controlador.preparar(contexto, new Cliente("12345678", "Ana Torres", "987654321"));
+
+        @SuppressWarnings("unchecked")
+        ComboBox<String> comboOrden = (ComboBox<String>) vista.lookup("#ordenCombo");
+        assertTrue(comboOrden.getItems().contains("Última lectura"),
+                "el combo de orden debe ofrecer Última lectura");
+
+        enHiloFx(() -> comboOrden.setValue("Última lectura"));
+
+        // Scene + CSS: the library grid lives behind a ScrollPane (see L11).
+        new Scene(vista, 1100, 800);
+        vista.applyCss();
+        FlowPane cuadricula = (FlowPane) vista.lookup("#cuadricula");
+        assertNotNull(cuadricula, "la cuadricula debe existir");
+        List<String> titulos = cuadricula.getChildren().stream()
+                .map(nodo -> ((Label) nodo.lookup(".book-title")).getText())
+                .toList();
+        assertEquals(List.of("Leido Reciente", "Leido Viejo", "Nunca Leido"), titulos,
+                "el orden Última lectura rige la cuadricula");
+    }
+
+    @Test
+    @DisplayName("Details offers the manual read toggle (S2)")
+    void botonManualEstadoEnDetalles(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Libro libro = contexto.getServicioLibros().registrar(admin, "Clean Code",
+                "Robert C. Martin", "Prentice Hall", null, FormatoLibro.EPUB,
+                new BigDecimal("19.90"));
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/detalles-view.fxml"));
+        Parent vista = loader.load();
+        DetalleController controlador = loader.getController();
+        controlador.preparar(contexto, admin, new CarritoModelo(), libro,
+                () -> { }, () -> { });
+
+        Button boton = (Button) vista.lookup("#botonEstado");
+        assertNotNull(boton, "el botón manual de estado debe existir");
+        assertEquals("Marcar como leído.", boton.getText());
+
+        enHiloFx(boton::fire);
+
+        assertEquals("Estado de lectura: Leído",
+                ((Label) vista.lookup("#estadoLabel")).getText());
+        assertEquals("Marcar como sin leer.", boton.getText(),
+                "tras marcar, el botón ofrece revertir");
+        assertEquals(EstadoLectura.LEIDO, libro.getEstadoLectura());
+
+        enHiloFx(boton::fire);
+
+        assertEquals("Estado de lectura: Sin leer",
+                ((Label) vista.lookup("#estadoLabel")).getText());
+        assertEquals("Marcar como leído.", boton.getText());
+        assertEquals(EstadoLectura.SIN_LEER, libro.getEstadoLectura());
+    }
+
+    @Test
+    @DisplayName("The reader records opening and reaching the last section (S1)")
+    void lectorActualizaEstadoDeLectura(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Path origen = EpubsDePrueba.crear(directorio.resolve("origen.epub"),
+                EpubsDePrueba.capitulo("Capítulo uno", "Primer texto del libro."),
+                EpubsDePrueba.capitulo("Capítulo dos", "Segundo texto del libro."));
+        Libro libro = contexto.getServicioLibros().registrarImportado(admin, origen,
+                "Clean Code", "Robert C. Martin", "Prentice Hall", null,
+                new BigDecimal("19.90"), "Un libro de ejemplo.");
+        Cliente cliente = new Cliente("12345678", "Ana Torres", "987654321");
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vista = loader.load();
+        loader.<MainController>getController().preparar(contexto, cliente);
+
+        // Scene + CSS: the library grid lives behind a ScrollPane (see L11).
+        new Scene(vista, 1100, 800);
+        vista.applyCss();
+        Node tarjeta = vista.lookup(".book-card");
+        assertNotNull(tarjeta, "la tarjeta del libro importado debe existir");
+        enHiloFx(() -> tarjeta.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5,
+                MouseButton.PRIMARY, 1, false, false, false, false, false, false, false,
+                false, false, false, new PickResult(tarjeta, 5, 5))));
+        enHiloFx(() -> ((Button) vista.lookup("#botonLeer")).fire());
+        vista.applyCss();
+
+        assertEquals(EstadoLectura.EN_LECTURA, libro.getEstadoLectura(),
+                "abrir el lector registra EN_LECTURA");
+        assertNotNull(libro.getFechaUltimaLectura(),
+                "abrir el lector estampa la fecha de última lectura");
+
+        Button siguiente = (Button) vista.lookup("#botonSiguiente");
+        enHiloFx(siguiente::fire);
+
+        assertEquals(EstadoLectura.LEIDO, libro.getEstadoLectura(),
+                "llegar a la última sección registra LEIDO");
+        assertNotNull(libro.getFechaUltimaLectura());
     }
 
     @Test
@@ -541,7 +666,8 @@ class ViewLoadingTest {
         assertNotNull(vista.lookup("#progresoCheck"), "Preferencias de visualizacion");
         ComboBox<?> vistaInicial = (ComboBox<?>) vista.lookup("#vistaCombo");
         assertNotNull(vistaInicial, "Configuracion de biblioteca");
-        assertEquals(List.of("Todos los libros", "Recientes", "Favoritos", "Descargados"),
+        assertEquals(List.of("Todos los libros", "Recientes", "Favoritos", "Descargados",
+                "Leídos", "No leídos"),
                 vistaInicial.getItems(), "el combo de vista inicial ofrece las secciones");
         assertNotNull(vista.lookup("#botonVolver"),
                 "la pantalla debe poder volver a la biblioteca");
@@ -624,6 +750,23 @@ class ViewLoadingTest {
         assertTrue(((Button) vista.lookup("#botonRecientes")).getStyleClass()
                 .contains("seleccionado"),
                 "el item de la vista inicial debe quedar marcado");
+    }
+
+    @Test
+    @DisplayName("Leídos and No leídos sidebar views switch the section title")
+    void vistasLeidosYNoLeidosEnSidebar(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vista = loader.load();
+        loader.<MainController>getController().preparar(contexto,
+                new Cliente("12345678", "Ana Torres", "987654321"));
+
+        enHiloFx(() -> ((Button) vista.lookup("#botonLeidos")).fire());
+        assertEquals("Leídos", ((Label) vista.lookup("#tituloSeccion")).getText());
+
+        enHiloFx(() -> ((Button) vista.lookup("#botonNoLeidos")).fire());
+        assertEquals("No leídos", ((Label) vista.lookup("#tituloSeccion")).getText());
     }
 
     @Test
@@ -767,8 +910,10 @@ class ViewLoadingTest {
     @DisplayName("Reader personalisation: size, type, spacing, theme, margins (§6.2)")
     void personalizacionDelLector(@TempDir Path directorio) throws Exception {
         AppContext contexto = new AppContext(directorio);
-        Libro libro = new Libro("Clean Code", "Robert C. Martin", "Prentice Hall",
-                null, FormatoLibro.EPUB, new BigDecimal("19.90"));
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Libro libro = contexto.getServicioLibros().registrar(admin, "Clean Code",
+                "Robert C. Martin", "Prentice Hall", null, FormatoLibro.EPUB,
+                new BigDecimal("19.90"));
         libro.setRutaArchivo("libros/clean.epub");
 
         FXMLLoader loader = new FXMLLoader(
@@ -776,7 +921,8 @@ class ViewLoadingTest {
         Parent vista = loader.load();
         LectorController controlador = loader.getController();
         assertNotNull(controlador, "el controlador del lector debe instanciarse");
-        controlador.preparar(contexto, libro, List.of(
+        controlador.preparar(contexto, new Cliente("12345678", "Ana Torres", "987654321"),
+                libro, List.of(
                 new SeccionEpub("Uno", "Texto de lectura."),
                 new SeccionEpub("Dos", "Otro texto.")), () -> { });
 

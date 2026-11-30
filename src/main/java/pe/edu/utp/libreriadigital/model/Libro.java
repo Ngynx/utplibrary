@@ -28,6 +28,7 @@ public class Libro implements Identificable {
     private String descripcion = "";
     private String rutaArchivo;
     private LocalDate fechaIncorporacion = LocalDate.now();
+    private LocalDate fechaUltimaLectura;
 
     public Libro(String titulo, String autor, String editorial, LocalDate fechaPublicacion,
                  FormatoLibro formato, BigDecimal precio) {
@@ -177,5 +178,15 @@ public class Libro implements Identificable {
             throw new DatoInvalidoException("La fecha de incorporación no puede ser nula.");
         }
         this.fechaIncorporacion = fechaIncorporacion;
+    }
+
+    /** Date of the most recent reading session; {@code null} when never read. */
+    public LocalDate getFechaUltimaLectura() {
+        return fechaUltimaLectura;
+    }
+
+    /** Clears with {@code null} when the book is marked unread again. */
+    public void setFechaUltimaLectura(LocalDate fechaUltimaLectura) {
+        this.fechaUltimaLectura = fechaUltimaLectura;
     }
 }

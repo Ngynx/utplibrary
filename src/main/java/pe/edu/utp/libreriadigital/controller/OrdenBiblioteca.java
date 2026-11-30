@@ -1,8 +1,7 @@
 package pe.edu.utp.libreriadigital.controller;
 
 /**
- * Sort options for the library grid (DESIGN.md §8). "Última lectura" is
- * deferred because the model has no such field.
+ * Sort options for the library grid (DESIGN.md §8).
  */
 public enum OrdenBiblioteca {
     /** Incorporation date, newest first (default). */
@@ -10,5 +9,7 @@ public enum OrdenBiblioteca {
     /** Title, case-insensitive. */
     TITULO,
     /** Author, case-insensitive. */
-    AUTOR
+    AUTOR,
+    /** Latest reading date, newest first; never-read books go last. */
+    ULTIMA_LECTURA
 }

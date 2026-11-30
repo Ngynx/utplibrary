@@ -38,6 +38,8 @@ public class ConfiguracionController {
     static final String VISTA_RECIENTES = "Recientes";
     static final String VISTA_FAVORITOS = "Favoritos";
     static final String VISTA_DESCARGADOS = "Descargados";
+    static final String VISTA_LEIDOS = "Leídos";
+    static final String VISTA_NO_LEIDOS = "No leídos";
 
     private AppContext contexto;
     private Runnable alVolver;
@@ -66,7 +68,7 @@ public class ConfiguracionController {
         tipografiaCombo.getItems().addAll(TIPOGRAFIA_SERIF, TIPOGRAFIA_SANS,
                 TIPOGRAFIA_MONO);
         vistaCombo.getItems().addAll(VISTA_TODOS, VISTA_RECIENTES,
-                VISTA_FAVORITOS, VISTA_DESCARGADOS);
+                VISTA_FAVORITOS, VISTA_DESCARGADOS, VISTA_LEIDOS, VISTA_NO_LEIDOS);
 
         temaCombo.valueProperty().addListener((obs, anterior, nuevo) -> {
             if (!cargando && nuevo != null) {
@@ -214,6 +216,8 @@ public class ConfiguracionController {
             case RECIENTES -> VISTA_RECIENTES;
             case FAVORITOS -> VISTA_FAVORITOS;
             case DESCARGADOS -> VISTA_DESCARGADOS;
+            case LEIDOS -> VISTA_LEIDOS;
+            case NO_LEIDOS -> VISTA_NO_LEIDOS;
         };
     }
 
@@ -226,6 +230,12 @@ public class ConfiguracionController {
         }
         if (VISTA_DESCARGADOS.equals(etiqueta)) {
             return VistaBiblioteca.DESCARGADOS;
+        }
+        if (VISTA_LEIDOS.equals(etiqueta)) {
+            return VistaBiblioteca.LEIDOS;
+        }
+        if (VISTA_NO_LEIDOS.equals(etiqueta)) {
+            return VistaBiblioteca.NO_LEIDOS;
         }
         return VistaBiblioteca.TODOS;
     }

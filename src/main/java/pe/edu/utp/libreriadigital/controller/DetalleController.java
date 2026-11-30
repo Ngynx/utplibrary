@@ -74,6 +74,8 @@ public class DetalleController {
     @FXML
     private ProgressBar progresoBarra;
     @FXML
+    private Button botonEstado;
+    @FXML
     private Button botonFavorito;
     @FXML
     private Button botonAgregarCarrito;
@@ -151,6 +153,10 @@ public class DetalleController {
                 ? "Quitar de favoritos."
                 : "Marcar como favorito.");
 
+        botonEstado.setText(libro.getEstadoLectura() == EstadoLectura.LEIDO
+                ? "Marcar como sin leer."
+                : "Marcar como leído.");
+
         // Only an imported EPUB can open the reader (S9); PDF stays hidden
         // until its dependency decision is made (log L8).
         boolean sePuedeLeer = libro.getFormato() == FormatoLibro.EPUB
@@ -214,6 +220,22 @@ public class DetalleController {
                     : "Marcar como favorito.");
         } catch (AutenticacionException | PersistenciaException fallo) {
             mostrarError("No se pudo actualizar el favorito", fallo.getMessage());
+        }
+    }
+
+    /** Manual reading-state toggle (S2): leído ⇄ sin leer. */
+    @FXML
+    private void alternarEstadoLectura() {
+        boolean marcarLeido = libro.getEstadoLectura() != EstadoLectura.LEIDO;
+        try {
+            if (marcarLeido) {
+                contexto.getServicioLibros().marcarLeido(usuario, libro.getId());
+            } else {
+                contexto.getServicioLibros().marcarSinLeido(usuario, libro.getId());
+            }
+            pintar();
+        } catch (AutenticacionException | PersistenciaException fallo) {
+            mostrarError("No se pudo actualizar el estado de lectura", fallo.getMessage());
         }
     }
 

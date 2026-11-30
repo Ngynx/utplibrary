@@ -36,6 +36,8 @@
             <Label fx:id="estadoLabel" styleClass="detalle-campo"/>
             <ProgressBar fx:id="progresoBarra" progress="-1" visible="false" managed="false"
                          styleClass="book-progress"/>
+            <Button fx:id="botonEstado" text="Marcar como leído."
+                    styleClass="boton-secundario" onAction="#alternarEstadoLectura"/>
             <HBox spacing="12" styleClass="detalle-acciones" alignment="CENTER_LEFT">
                 <Button fx:id="botonLeer" text="Leer ahora." visible="false"
                         managed="false" styleClass="primary-button"

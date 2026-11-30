@@ -53,6 +53,10 @@ public class LibroConversor implements Conversor<Libro> {
         }
         elemento.appendChild(XmlSoporte.crear(documento, "fechaIncorporacion",
                 entidad.getFechaIncorporacion().toString()));
+        if (entidad.getFechaUltimaLectura() != null) {
+            elemento.appendChild(XmlSoporte.crear(documento, "fechaUltimaLectura",
+                    entidad.getFechaUltimaLectura().toString()));
+        }
         return elemento;
     }
 
@@ -103,6 +107,11 @@ public class LibroConversor implements Conversor<Libro> {
         }
         libro.setFechaIncorporacion(XmlSoporte.leerFecha(
                 XmlSoporte.textoRequerido(elemento, "fechaIncorporacion"), "fechaIncorporacion"));
+        String fechaUltimaLecturaTxt = XmlSoporte.texto(elemento, "fechaUltimaLectura");
+        if (fechaUltimaLecturaTxt != null) {
+            libro.setFechaUltimaLectura(
+                    XmlSoporte.leerFecha(fechaUltimaLecturaTxt, "fechaUltimaLectura"));
+        }
         return libro;
     }
 }

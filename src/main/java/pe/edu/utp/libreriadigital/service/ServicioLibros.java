@@ -165,6 +165,44 @@ public class ServicioLibros {
         libros.actualizar(libro);
     }
 
+    /**
+     * Records a reader opening: stamps the latest-read date and moves a
+     * never-read book into {@code EN_LECTURA} without downgrading a book
+     * that was already finished.
+     */
+    public void registrarAperturaLectura(Usuario solicitante, String idLibro)
+            throws AutenticacionException, PersistenciaException {
+        ReglasAcceso.exigirAutenticado(solicitante);
+        Libro libro = exigirLibro(idLibro);
+        libro.setFechaUltimaLectura(LocalDate.now());
+        if (libro.getEstadoLectura() == EstadoLectura.SIN_LEER) {
+            libro.setEstadoLectura(EstadoLectura.EN_LECTURA);
+        }
+        libros.actualizar(libro);
+    }
+
+    /** Marks the book as read and stamps the latest-read date. */
+    public void marcarLeido(Usuario solicitante, String idLibro)
+            throws AutenticacionException, PersistenciaException {
+        ReglasAcceso.exigirAutenticado(solicitante);
+        Libro libro = exigirLibro(idLibro);
+        libro.setEstadoLectura(EstadoLectura.LEIDO);
+        libro.setFechaUltimaLectura(LocalDate.now());
+        libros.actualizar(libro);
+    }
+
+    /**
+     * Returns the book to unread; the latest-read date is kept as historical
+     * data for the "Última lectura" order.
+     */
+    public void marcarSinLeido(Usuario solicitante, String idLibro)
+            throws AutenticacionException, PersistenciaException {
+        ReglasAcceso.exigirAutenticado(solicitante);
+        Libro libro = exigirLibro(idLibro);
+        libro.setEstadoLectura(EstadoLectura.SIN_LEER);
+        libros.actualizar(libro);
+    }
+
     private Libro exigirLibro(String idLibro) {
         return libros.buscarPorId(idLibro)
                 .orElseThrow(() -> new DatoInvalidoException(

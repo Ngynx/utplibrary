@@ -123,4 +123,22 @@ class LibroTest {
         assertEquals("", libro.getDescripcion());
         assertNull(libro.getRutaArchivo());
     }
+
+    @Test
+    @DisplayName("La fecha de ultima lectura es nula por defecto")
+    void fechaUltimaLecturaPorDefecto() {
+        assertNull(libroValido().getFechaUltimaLectura());
+    }
+
+    @Test
+    @DisplayName("Permite asignar y limpiar la fecha de ultima lectura")
+    void asignaFechaUltimaLectura() {
+        Libro libro = libroValido();
+
+        libro.setFechaUltimaLectura(LocalDate.of(2026, 11, 30));
+        assertEquals(LocalDate.of(2026, 11, 30), libro.getFechaUltimaLectura());
+
+        libro.setFechaUltimaLectura(null);
+        assertNull(libro.getFechaUltimaLectura());
+    }
 }

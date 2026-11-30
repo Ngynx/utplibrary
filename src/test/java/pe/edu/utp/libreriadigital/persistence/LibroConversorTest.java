@@ -37,6 +37,7 @@ class LibroConversorTest {
         original.setDescargado(true);
         original.setEstadoLectura(EstadoLectura.EN_LECTURA);
         original.setFechaIncorporacion(LocalDate.of(2026, 1, 5));
+        original.setFechaUltimaLectura(LocalDate.of(2026, 1, 20));
 
         Document doc = documento();
         Element raiz = doc.createElement(conversor.nombreRaiz());
@@ -59,6 +60,7 @@ class LibroConversorTest {
         assertEquals(true, restaurado.isDescargado());
         assertEquals(EstadoLectura.EN_LECTURA, restaurado.getEstadoLectura());
         assertEquals(LocalDate.of(2026, 1, 5), restaurado.getFechaIncorporacion());
+        assertEquals(LocalDate.of(2026, 1, 20), restaurado.getFechaUltimaLectura());
     }
 
     @Test
@@ -76,6 +78,7 @@ class LibroConversorTest {
 
         assertNull(restaurado.getFechaPublicacion());
         assertNull(restaurado.getRutaPortada());
+        assertNull(restaurado.getFechaUltimaLectura());
         assertEquals(EstadoLectura.SIN_LEER, restaurado.getEstadoLectura());
     }
 

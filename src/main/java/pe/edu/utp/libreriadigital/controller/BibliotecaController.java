@@ -83,12 +83,13 @@ public class BibliotecaController {
 
     @FXML
     private void initialize() {
-        ordenCombo.getItems().setAll("Más recientes", "Título", "Autor");
+        ordenCombo.getItems().setAll("Más recientes", "Título", "Autor", "Última lectura");
         ordenCombo.getSelectionModel().selectFirst();
         ordenCombo.valueProperty().addListener((obs, anterior, nuevo) -> {
             OrdenBiblioteca orden = switch (nuevo == null ? "" : nuevo) {
                 case "Título" -> OrdenBiblioteca.TITULO;
                 case "Autor" -> OrdenBiblioteca.AUTOR;
+                case "Última lectura" -> OrdenBiblioteca.ULTIMA_LECTURA;
                 default -> OrdenBiblioteca.INCORPORACION;
             };
             modelo.setOrden(orden);
