@@ -12,8 +12,10 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.util.Duration;
@@ -22,6 +24,7 @@ import pe.edu.utp.libreriadigital.exception.AutenticacionException;
 import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
 import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.EstadoLectura;
+import pe.edu.utp.libreriadigital.model.FormatoLibro;
 import pe.edu.utp.libreriadigital.model.Libro;
 import pe.edu.utp.libreriadigital.model.Preferencias;
 import pe.edu.utp.libreriadigital.model.SeccionEpub;
@@ -29,11 +32,13 @@ import pe.edu.utp.libreriadigital.model.TemaVisual;
 import pe.edu.utp.libreriadigital.model.Usuario;
 
 /**
- * Reader screen (DESIGN §6): a distraction-free area that renders the
- * EPUB sections supplied by {@link pe.edu.utp.libreriadigital.service.ServicioLectura}.
- * Personalisation (size, typography, line spacing, theme and margins) is
- * session-only; the starting values come from the saved preferences (S8).
- * Pure coordination — no XML parsing happens here.
+ * Reader screen (DESIGN §6): a distraction-free area that renders EPUB
+ * sections or PDF pages through a {@link ModoLectura} strategy, while
+ * navigation and progress live behind {@link NavegacionLectura} (fase-10
+ * S6). Personalisation (size, typography, line spacing, theme, margins;
+ * zoom for PDF) is session-only; starting values come from the saved
+ * preferences (S8). Pure coordination — no XML parsing or PDF rasterising
+ * happens here.
  */
 public class LectorController {
 
@@ -57,12 +62,17 @@ public class LectorController {
             "Amplio", 520.0);
     private static final String MARGEN_MEDIO = "Medio";
 
+    /** PDF zoom presets of fase-10 S2 (50 % to 300 %, default 100 %). */
+    private static final List<String> ZOOMES =
+            List.of("50%", "75%", "100%", "150%", "200%", "300%");
+    private static final String ZOOM_NORMAL = "100%";
+
     private AppContext contexto;
     private Usuario usuario;
     private Libro libro;
-    private List<SeccionEpub> secciones;
     private Runnable alVolver;
-    private int indice;
+    private NavegacionLectura navegacion;
+    private ModoLectura modo;
     /** True after a state-update failure was already reported (alert once). */
     private boolean avisoEstadoFallido;
     private FadeTransition transicion;
@@ -90,7 +100,19 @@ public class LectorController {
     @FXML
     private Text textoLectura;
     @FXML
+    private ImageView imagenLectura;
+    @FXML
     private FlowPane controlesPersonalizacion;
+    @FXML
+    private HBox fuenteContenedor;
+    @FXML
+    private HBox tipografiaContenedor;
+    @FXML
+    private HBox interlineadoContenedor;
+    @FXML
+    private HBox margenesContenedor;
+    @FXML
+    private HBox zoomContenedor;
     @FXML
     private ComboBox<String> fuenteCombo;
     @FXML
@@ -101,27 +123,42 @@ public class LectorController {
     private ComboBox<String> temaLectorCombo;
     @FXML
     private ComboBox<String> margenesCombo;
+    @FXML
+    private ComboBox<String> zoomCombo;
 
     /**
-     * Binds context, user, book, sections and the back action, seeds the
+     * Binds context, user, book, sections and the back action, chooses the
+     * reading mode by format (EPUB sections vs PDF pages), seeds the
      * personalisation controls from the saved preferences, records the
-     * reading opening (S1) and shows the first section.
+     * reading opening (S1) and shows the first item.
      *
-     * @param secciones readable sections in order; must not be empty
+     * @param secciones readable EPUB sections in order; required for EPUB,
+     *                   ignored for PDF (its pages come from the file)
      */
     public void preparar(AppContext contexto, Usuario usuario, Libro libro,
             List<SeccionEpub> secciones, Runnable alVolver) {
         this.contexto = Objects.requireNonNull(contexto);
         this.usuario = Objects.requireNonNull(usuario);
         this.libro = Objects.requireNonNull(libro);
-        Objects.requireNonNull(secciones, "Las secciones son obligatorias");
-        if (secciones.isEmpty()) {
-            throw new DatoInvalidoException(
-                    "El libro no contiene secciones legibles.");
-        }
-        this.secciones = List.copyOf(secciones);
         this.alVolver = Objects.requireNonNull(alVolver);
-        this.indice = 0;
+        this.avisoEstadoFallido = false;
+
+        if (libro.getFormato() == FormatoLibro.PDF) {
+            int paginas = contexto.getServicioPdf().cantidadPaginas(libro);
+            this.navegacion = new NavegacionLineal(paginas);
+            this.modo = new ModoLecturaPdf(contexto.getServicioPdf(), libro,
+                    panelLectura, lecturaFlujo, imagenLectura,
+                    fallo -> avisarFalloEstado(
+                            "No se pudo mostrar la página", fallo.getMessage()));
+        } else {
+            if (secciones == null || secciones.isEmpty()) {
+                throw new DatoInvalidoException(
+                        "El libro no contiene secciones legibles.");
+            }
+            this.navegacion = new NavegacionLineal(secciones.size());
+            this.modo = new ModoLecturaEpub(textoLectura, imagenLectura,
+                    secciones);
+        }
 
         tituloLibro.setText(libro.getTitulo());
         sembrarControles();
@@ -129,7 +166,7 @@ public class LectorController {
         aplicarEstilo();
         aplicarTema();
         registrarApertura();
-        mostrarSeccion();
+        pintar();
     }
 
     /**
@@ -169,6 +206,23 @@ public class LectorController {
                 : TEMA_CLARO);
         margenesCombo.getItems().setAll(MARGENES.keySet());
         margenesCombo.setValue(MARGEN_MEDIO);
+        zoomCombo.getItems().setAll(ZOOMES);
+        zoomCombo.setValue(ZOOM_NORMAL);
+
+        // Format capabilities: PDF renders fixed pages (zoom only), EPUB
+        // reflows text (typography and margins only).
+        boolean tipografia = modo.admiteTipografia();
+        fuenteContenedor.setVisible(tipografia);
+        fuenteContenedor.setManaged(tipografia);
+        tipografiaContenedor.setVisible(tipografia);
+        tipografiaContenedor.setManaged(tipografia);
+        interlineadoContenedor.setVisible(tipografia);
+        interlineadoContenedor.setManaged(tipografia);
+        margenesContenedor.setVisible(tipografia);
+        margenesContenedor.setManaged(tipografia);
+        boolean zoom = modo.admiteZoom();
+        zoomContenedor.setVisible(zoom);
+        zoomContenedor.setManaged(zoom);
     }
 
     /** Attaches the live-application listeners once the seed is in place. */
@@ -183,11 +237,16 @@ public class LectorController {
                 .addListener((obs, anterior, nuevo) -> aplicarTema());
         margenesCombo.valueProperty()
                 .addListener((obs, anterior, nuevo) -> aplicarMargenes());
+        zoomCombo.valueProperty()
+                .addListener((obs, anterior, nuevo) -> aplicarZoom());
         aplicarMargenes();
     }
 
     /** Applies size, family and line spacing to the reading text (§6.2). */
     private void aplicarEstilo() {
+        if (!modo.admiteTipografia()) {
+            return;
+        }
         int pixeles = ConfiguracionController.tamanoDe(fuenteCombo.getValue())
                 .getPixeles();
         String familia = ConfiguracionController
@@ -213,30 +272,50 @@ public class LectorController {
 
     /** Caps the reading column at the selected margin width (§6.2/§6.3). */
     private void aplicarMargenes() {
+        if (!modo.admiteTipografia()) {
+            return;
+        }
         double ancho = MARGENES.getOrDefault(margenesCombo.getValue(), 640.0);
         lecturaFlujo.setMaxWidth(ancho);
     }
 
-    /** Renders the current section and updates navigation state (§6.1). */
-    private void mostrarSeccion() {
-        SeccionEpub seccion = secciones.get(indice);
-        textoLectura.setText(seccion.texto());
-        seccionLabel.setText(
-                "Sección " + (indice + 1) + " de " + secciones.size());
-        progresoBarra.setProgress((indice + 1.0) / secciones.size());
-        botonAnterior.setDisable(indice == 0);
-        botonSiguiente.setDisable(indice == secciones.size() - 1);
+    /**
+     * Re-renders the current PDF page at the selected zoom (fase-10 S2).
+     * Scroll position is kept: only the raster changes.
+     */
+    private void aplicarZoom() {
+        if (!modo.admiteZoom() || navegacion == null) {
+            return;
+        }
+        String valor = zoomCombo.getValue();
+        if (valor == null || valor.isBlank()) {
+            return;
+        }
+        double escala = Double.parseDouble(valor.replace("%", "").trim()) / 100.0;
+        modo.aplicarZoom(escala);
+        modo.pintar(navegacion.indiceActual());
+    }
+
+    /** Renders the current item and updates navigation chrome (§6.1). */
+    private void pintar() {
+        int indice = navegacion.indiceActual();
+        modo.pintar(indice);
+        seccionLabel.setText(modo.etiqueta(indice, navegacion.total()));
+        progresoBarra.setProgress(navegacion.progreso());
+        botonAnterior.setDisable(!navegacion.puedeRetroceder());
+        botonSiguiente.setDisable(!navegacion.puedeAvanzar());
         panelLectura.setVvalue(0);
         marcarLeidoSiEsUltima();
         transicionSuave();
     }
 
     /**
-     * Reaching the last section records LEIDO (S1), unless the book was
-     * already finished or a previous update already failed (alert once).
+     * Reaching the last section or page records LEIDO (S1/S5), unless the
+     * book was already finished or a previous update already failed
+     * (alert once).
      */
     private void marcarLeidoSiEsUltima() {
-        if (indice != secciones.size() - 1
+        if (navegacion.indiceActual() != navegacion.total() - 1
                 || libro.getEstadoLectura() == EstadoLectura.LEIDO
                 || avisoEstadoFallido) {
             return;
@@ -260,7 +339,7 @@ public class LectorController {
         error.showAndWait();
     }
 
-    /** Fades the text in on every section change (§6.3 smooth transitions). */
+    /** Fades the text in on every item change (§6.3 smooth transitions). */
     private void transicionSuave() {
         if (transicion != null) {
             transicion.stop();
@@ -273,17 +352,17 @@ public class LectorController {
 
     @FXML
     private void siguiente() {
-        if (indice < secciones.size() - 1) {
-            indice++;
-            mostrarSeccion();
+        if (navegacion.puedeAvanzar()) {
+            navegacion.siguiente();
+            pintar();
         }
     }
 
     @FXML
     private void anterior() {
-        if (indice > 0) {
-            indice--;
-            mostrarSeccion();
+        if (navegacion.puedeRetroceder()) {
+            navegacion.anterior();
+            pintar();
         }
     }
 

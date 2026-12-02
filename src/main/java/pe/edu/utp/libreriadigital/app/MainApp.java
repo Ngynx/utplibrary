@@ -100,7 +100,12 @@ public class MainApp extends Application {
         if (recurso == null) {
             throw new IOException("No se encontro el recurso: " + path);
         }
-        return new FXMLLoader(recurso);
+        // Explicit classloader: the FX dispatch thread may run with a null
+        // context classloader on macOS once AWT natives initialise, and
+        // FXMLLoader would otherwise NPE resolving fx:controller/imports.
+        FXMLLoader loader = new FXMLLoader(recurso);
+        loader.setClassLoader(getClass().getClassLoader());
+        return loader;
     }
 
     private void falloCritico(String mensaje, IOException fallo) {
@@ -111,6 +116,10 @@ public class MainApp extends Application {
     }
 
     public static void main(String[] args) {
+        // PDFBox rasteriza con AWT sobre BufferedImage: en headless AWT nunca
+        // crea NSApplication y no compite con el glass de JavaFX en macOS
+        // (fase 10). Debe fijarse antes de cualquier uso de AWT.
+        System.setProperty("java.awt.headless", "true");
         launch(args);
     }
 }

@@ -19,7 +19,6 @@ import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
 import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.Coleccion;
 import pe.edu.utp.libreriadigital.model.EstadoLectura;
-import pe.edu.utp.libreriadigital.model.FormatoLibro;
 import pe.edu.utp.libreriadigital.model.Libro;
 import pe.edu.utp.libreriadigital.model.Usuario;
 
@@ -157,10 +156,9 @@ public class DetalleController {
                 ? "Marcar como sin leer."
                 : "Marcar como leído.");
 
-        // Only an imported EPUB can open the reader (S9); PDF stays hidden
-        // until its dependency decision is made (log L8).
-        boolean sePuedeLeer = libro.getFormato() == FormatoLibro.EPUB
-                && libro.getRutaArchivo() != null
+        // Any imported file with a stored path can open the reader
+        // (fase-10 S1): EPUB sections or PDF pages.
+        boolean sePuedeLeer = libro.getRutaArchivo() != null
                 && !libro.getRutaArchivo().isBlank();
         botonLeer.setVisible(sePuedeLeer);
         botonLeer.setManaged(sePuedeLeer);

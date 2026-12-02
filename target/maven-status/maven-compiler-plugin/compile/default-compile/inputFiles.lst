@@ -14,6 +14,11 @@
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/MainController.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/ModeloBiblioteca.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/ModeloRegistro.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/ModoLectura.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/ModoLecturaEpub.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/ModoLecturaPdf.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/NavegacionLectura.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/NavegacionLineal.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/OrdenBiblioteca.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/Portadas.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/controller/package-info.java
@@ -31,6 +36,7 @@
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/model/Identificable.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/model/ItemCompra.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/model/Libro.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/model/PosicionLectura.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/model/Preferencias.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/model/RolUsuario.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/model/SeccionEpub.java
@@ -46,6 +52,7 @@
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/persistence/EscritorXml.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/persistence/LectorXml.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/persistence/LibroConversor.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/persistence/PosicionLecturaConversor.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/persistence/PreferenciasConversor.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/persistence/UsuarioConversor.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/persistence/XmlSoporte.java
@@ -63,6 +70,8 @@
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/service/ServicioCompras.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/service/ServicioLectura.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/service/ServicioLibros.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/service/ServicioPdf.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/service/ServicioPosiciones.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/service/ServicioPreferencias.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/service/package-info.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/main/java/pe/edu/utp/libreriadigital/util/Validaciones.java

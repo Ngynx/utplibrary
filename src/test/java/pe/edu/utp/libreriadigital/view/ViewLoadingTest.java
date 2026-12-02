@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.math.BigDecimal;
 import java.net.URL;
@@ -32,6 +33,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
@@ -63,6 +65,7 @@ import pe.edu.utp.libreriadigital.model.TipografiaLectura;
 import pe.edu.utp.libreriadigital.model.VistaBiblioteca;
 import pe.edu.utp.libreriadigital.service.EpubsDePrueba;
 import pe.edu.utp.libreriadigital.service.ItemSolicitud;
+import pe.edu.utp.libreriadigital.service.PdfsDePrueba;
 
 /**
  * Phase 6-7 structural smoke: views load and instantiate their controllers
@@ -907,6 +910,93 @@ class ViewLoadingTest {
     }
 
     @Test
+    @DisplayName("PDF opens the reader with real pages, navigation and zoom (fase 10 S1/S2)")
+    void lectorPdfAbrePaginasNavegaYZoom(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
+        Path origen = PdfsDePrueba.escribir(directorio.resolve("origen.pdf"), 2);
+        Libro pdf = contexto.getServicioLibros().registrarImportado(admin, origen,
+                "Attention is all you need", "Autor", "Editorial", null,
+                new BigDecimal("10.00"), "Un PDF de ejemplo.");
+        Cliente cliente = new Cliente("12345678", "Ana Torres", "987654321");
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vista = loader.load();
+        loader.<MainController>getController().preparar(contexto, cliente);
+        new Scene(vista, 1100, 800);
+        vista.applyCss();
+
+        Node tarjeta = vista.lookup(".book-card");
+        assertNotNull(tarjeta, "la tarjeta del PDF importado debe existir");
+        enHiloFx(() -> tarjeta.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5,
+                MouseButton.PRIMARY, 1, false, false, false, false, false, false, false,
+                false, false, false, new PickResult(tarjeta, 5, 5))));
+
+        Node leer = vista.lookup("#botonLeer");
+        assertNotNull(leer, "los detalles de un PDF importado ofrecen Leer ahora");
+        assertTrue(leer.isVisible(), "Leer ahora debe verse para un PDF con archivo");
+        enHiloFx(() -> ((Button) leer).fire());
+        vista.applyCss();
+
+        assertNotNull(vista.lookup(".lector-root"),
+                "el lector PDF debe ocupar el area de contenido");
+        Label seccion = (Label) vista.lookup("#seccionLabel");
+        ProgressBar barra = (ProgressBar) vista.lookup("#progresoBarra");
+        Button anterior = (Button) vista.lookup("#botonAnterior");
+        Button siguiente = (Button) vista.lookup("#botonSiguiente");
+        assertEquals("Página 1 de 2", seccion.getText(),
+                "el modo PDF etiqueta páginas, no secciones");
+        assertEquals(0.5, barra.getProgress(), 0.01,
+                "el progreso refleja la página actual");
+        assertTrue(anterior.isDisable(), "en la página 1 no hay anterior");
+        assertFalse(siguiente.isDisable());
+
+        ImageView imagen = (ImageView) vista.lookup("#imagenLectura");
+        assertNotNull(imagen, "el area de página del modo PDF debe existir");
+        // Rendering is asynchronous (background thread, FX swap): wait for it.
+        double ancho100 = esperarImagenPresente(imagen);
+        assertTrue(ancho100 > 0, "el render tiene ancho real");
+
+        // El panel de personalización muestra zoom y oculta tipografía (S3).
+        enHiloFx(() -> ((Button) vista.lookup("#botonPersonalizar")).fire());
+        assertTrue(vista.lookup("#controlesPersonalizacion").isVisible(),
+                "Personalizar muestra los controles en el modo PDF");
+        assertTrue(vista.lookup("#zoomContenedor").isVisible(),
+                "el PDF muestra el control de zoom");
+        assertFalse(vista.lookup("#fuenteContenedor").isVisible(),
+                "el PDF oculta la tipografía (fijo por diseño)");
+        assertFalse(vista.lookup("#margenesContenedor").isVisible(),
+                "el PDF oculta los márgenes (la página ya tiene su tamaño)");
+
+        // 200 % vuelve a renderizar la página al doble de ancho (nítido).
+        enHiloFx(() -> ((ComboBox<String>) vista.lookup("#zoomCombo"))
+                .setValue("200%"));
+        double ancho200 = esperarAnchoImagen(imagen, ancho100 * 2);
+        assertEquals(ancho100 * 2, ancho200, 1.0,
+                "el zoom 200% duplica el ancho del render");
+
+        enHiloFx(siguiente::fire);
+        assertEquals("Página 2 de 2", seccion.getText(),
+                "siguiente avanza a la última página");
+        assertEquals(1.0, barra.getProgress(), 0.01);
+        assertTrue(siguiente.isDisable(), "en la última página no hay siguiente");
+        assertFalse(anterior.isDisable());
+        assertEquals(EstadoLectura.LEIDO,
+                contexto.getRepositorioLibros().buscarPorId(pdf.getId())
+                        .orElseThrow().getEstadoLectura(),
+                "la última página registra LEIDO con fechaUltimaLectura (S5)");
+
+        enHiloFx(anterior::fire);
+        assertEquals("Página 1 de 2", seccion.getText(),
+                "anterior vuelve a la página inicial");
+
+        enHiloFx(() -> ((Button) vista.lookup("#botonVolver")).fire());
+        assertNotNull(vista.lookup(".book-card"),
+                "volver debe regresar a la biblioteca");
+    }
+
+    @Test
     @DisplayName("Reader personalisation: size, type, spacing, theme, margins (§6.2)")
     void personalizacionDelLector(@TempDir Path directorio) throws Exception {
         AppContext contexto = new AppContext(directorio);
@@ -969,11 +1059,16 @@ class ViewLoadingTest {
                 .setValue("Estrecho"));
         assertEquals(760.0, flujo.getMaxWidth(), 0.01,
                 "los margenes estrechos amplian el ancho de lectura");
+
+        Node zoomContenedor = vista.lookup("#zoomContenedor");
+        assertNotNull(zoomContenedor, "el control de zoom existe en el FXML");
+        assertFalse(zoomContenedor.isVisible(),
+                "EPUB no muestra zoom: su ancho lo da el margen (fase 10 S3)");
     }
 
     @Test
-    @DisplayName("Leer ahora only appears for imported EPUB files (L8/L9)")
-    void botonLeerSoloApareceParaLibrosEpub(@TempDir Path directorio) throws Exception {
+    @DisplayName("Leer ahora appears for imported EPUB and PDF files (fase 10 S1)")
+    void botonLeerApareceParaArchivosImportados(@TempDir Path directorio) throws Exception {
         AppContext contexto = new AppContext(directorio);
         Administrador admin = new Administrador("87654321", "Carlos Ruiz", "912345678");
         Cliente cliente = new Cliente("12345678", "Ana Torres", "987654321");
@@ -1006,7 +1101,7 @@ class ViewLoadingTest {
         assertTrue(segunda.lookup("#botonLeer").isVisible(),
                 "un EPUB importado ofrece Leer ahora");
 
-        // El PDF sigue sin lector hasta decidir la dependencia (L8).
+        // Un PDF importado tambien ofrece leer (fase 10, S1).
         Libro pdf = contexto.getServicioLibros().registrar(admin, "Documento",
                 "Autor", "Editorial", null, FormatoLibro.PDF,
                 new BigDecimal("10.00"));
@@ -1016,8 +1111,8 @@ class ViewLoadingTest {
         Parent tercera = tercero.load();
         tercero.<DetalleController>getController().preparar(contexto, cliente,
                 new CarritoModelo(), pdf, () -> { }, () -> { });
-        assertFalse(tercera.lookup("#botonLeer").isVisible(),
-                "el PDF no ofrece lectura hasta decidir la dependencia (L8)");
+        assertTrue(tercera.lookup("#botonLeer").isVisible(),
+                "un PDF importado ofrece Leer ahora (fase 10 S1)");
     }
 
     private void enHiloFx(Runnable accion) throws Exception {
@@ -1041,6 +1136,53 @@ class ViewLoadingTest {
                 throw excepcion;
             }
             throw new IllegalStateException(fallo.get());
+        }
+    }
+
+    /**
+     * Waits for the asynchronous PDF render to publish an image and returns
+     * its width. Reads the view on the FX thread (safe publication), polls
+     * from the test thread.
+     */
+    private double esperarImagenPresente(ImageView imagen) throws Exception {
+        long limite = System.currentTimeMillis() + 5000;
+        while (true) {
+            AtomicReference<Double> ancho = new AtomicReference<>(null);
+            enHiloFx(() -> {
+                if (imagen.getImage() != null) {
+                    ancho.set(imagen.getImage().getWidth());
+                }
+            });
+            if (ancho.get() != null && ancho.get() > 0) {
+                return ancho.get();
+            }
+            if (System.currentTimeMillis() > limite) {
+                fail("la pagina PDF no se renderizo a tiempo");
+            }
+            Thread.sleep(20);
+        }
+    }
+
+    /** Waits until the async render reaches the expected width (zoom/page). */
+    private double esperarAnchoImagen(ImageView imagen, double anchoEsperado)
+            throws Exception {
+        long limite = System.currentTimeMillis() + 5000;
+        while (true) {
+            AtomicReference<Double> ancho = new AtomicReference<>(null);
+            enHiloFx(() -> {
+                if (imagen.getImage() != null) {
+                    ancho.set(imagen.getImage().getWidth());
+                }
+            });
+            if (ancho.get() != null
+                    && Math.abs(ancho.get() - anchoEsperado) < 0.5) {
+                return ancho.get();
+            }
+            if (System.currentTimeMillis() > limite) {
+                fail("la imagen de página no alcanzó el ancho "
+                        + anchoEsperado + " (actual " + ancho.get() + ")");
+            }
+            Thread.sleep(20);
         }
     }
 

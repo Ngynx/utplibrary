@@ -15,6 +15,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
     <javafx.version>21.0.5</javafx.version>
+    <pdfbox.version>3.0.8</pdfbox.version>
     <junit.version>5.11.4</junit.version>
   </properties>
 
@@ -29,6 +30,13 @@
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-fxml</artifactId>
       <version>${javafx.version}</version>
+    </dependency>
+
+    <!-- Lectura de PDF (fase 10, S1): render especializado, sin motor propio -->
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
     </dependency>
 
     <!-- Pruebas -->
@@ -52,6 +60,11 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
+        <configuration>
+          <!-- AWT solo rasteriza BufferedImage (PDFBox); en headless nunca
+               arranca NSApplication y no choca con el glass de JavaFX en macOS. -->
+          <argLine>-Djava.awt.headless=true</argLine>
+        </configuration>
       </plugin>
 
       <!-- Ejecucion de la aplicacion JavaFX: mvn javafx:run -->

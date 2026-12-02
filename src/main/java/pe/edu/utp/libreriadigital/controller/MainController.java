@@ -25,6 +25,7 @@ import pe.edu.utp.libreriadigital.exception.AutorizacionException;
 import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
 import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.Coleccion;
+import pe.edu.utp.libreriadigital.model.FormatoLibro;
 import pe.edu.utp.libreriadigital.model.Libro;
 import pe.edu.utp.libreriadigital.model.Preferencias;
 import pe.edu.utp.libreriadigital.model.RolUsuario;
@@ -154,6 +155,7 @@ public class MainController {
                 throw new IOException("No se encontro el recurso: " + BIBLIOTECA_VIEW);
             }
             FXMLLoader loader = new FXMLLoader(recurso);
+            loader.setClassLoader(getClass().getClassLoader());
             VBox vista = loader.load();
             biblioteca = loader.getController();
             biblioteca.preparar(contexto, usuario);
@@ -282,6 +284,7 @@ public class MainController {
                 throw new IOException("No se encontro el recurso: " + DETALLES_VIEW);
             }
             FXMLLoader loader = new FXMLLoader(recurso);
+            loader.setClassLoader(getClass().getClassLoader());
             VBox vista = loader.load();
             DetalleController controlador = loader.getController();
             controlador.preparar(contexto, usuario, carrito, libro,
@@ -300,13 +303,17 @@ public class MainController {
      */
     private void abrirLector(Libro libro) {
         try {
-            List<SeccionEpub> secciones = contexto.getServicioLectura()
-                    .cargarSecciones(libro);
+            // EPUB needs its sections extracted; PDF pages come from the
+            // file itself (fase-10 S1/S6).
+            List<SeccionEpub> secciones = libro.getFormato() == FormatoLibro.PDF
+                    ? List.of()
+                    : contexto.getServicioLectura().cargarSecciones(libro);
             URL recurso = getClass().getResource(LECTOR_VIEW);
             if (recurso == null) {
                 throw new IOException("No se encontro el recurso: " + LECTOR_VIEW);
             }
             FXMLLoader loader = new FXMLLoader(recurso);
+            loader.setClassLoader(getClass().getClassLoader());
             Parent vista = loader.load();
             LectorController controlador = loader.getController();
             controlador.preparar(contexto, usuario, libro, secciones,
@@ -327,6 +334,7 @@ public class MainController {
                 throw new IOException("No se encontro el recurso: " + CARRITO_VIEW);
             }
             FXMLLoader loader = new FXMLLoader(recurso);
+            loader.setClassLoader(getClass().getClassLoader());
             Parent vista = loader.load();
             CarritoController controlador = loader.getController();
             controlador.preparar(contexto, usuario, carrito, this::volverABiblioteca);
@@ -346,6 +354,7 @@ public class MainController {
                 throw new IOException("No se encontro el recurso: " + COMPRAS_VIEW);
             }
             FXMLLoader loader = new FXMLLoader(recurso);
+            loader.setClassLoader(getClass().getClassLoader());
             Parent vista = loader.load();
             ComprasController controlador = loader.getController();
             controlador.preparar(contexto, usuario, this::volverABiblioteca);
@@ -456,6 +465,7 @@ public class MainController {
                 throw new IOException("No se encontro el recurso: " + CONFIGURACION_VIEW);
             }
             FXMLLoader loader = new FXMLLoader(recurso);
+            loader.setClassLoader(getClass().getClassLoader());
             Parent vista = loader.load();
             ConfiguracionController controlador = loader.getController();
             controlador.preparar(contexto, usuario, this::volverABiblioteca,

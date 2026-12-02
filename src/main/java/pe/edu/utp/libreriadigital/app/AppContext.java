@@ -9,11 +9,13 @@ import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.Coleccion;
 import pe.edu.utp.libreriadigital.model.Compra;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.PosicionLectura;
 import pe.edu.utp.libreriadigital.model.Preferencias;
 import pe.edu.utp.libreriadigital.model.Usuario;
 import pe.edu.utp.libreriadigital.persistence.ColeccionConversor;
 import pe.edu.utp.libreriadigital.persistence.CompraConversor;
 import pe.edu.utp.libreriadigital.persistence.LibroConversor;
+import pe.edu.utp.libreriadigital.persistence.PosicionLecturaConversor;
 import pe.edu.utp.libreriadigital.persistence.PreferenciasConversor;
 import pe.edu.utp.libreriadigital.persistence.UsuarioConversor;
 import pe.edu.utp.libreriadigital.repository.Repositorio;
@@ -23,6 +25,8 @@ import pe.edu.utp.libreriadigital.service.ServicioColecciones;
 import pe.edu.utp.libreriadigital.service.ServicioCompras;
 import pe.edu.utp.libreriadigital.service.ServicioLectura;
 import pe.edu.utp.libreriadigital.service.ServicioLibros;
+import pe.edu.utp.libreriadigital.service.ServicioPdf;
+import pe.edu.utp.libreriadigital.service.ServicioPosiciones;
 import pe.edu.utp.libreriadigital.service.ServicioPreferencias;
 
 /**
@@ -38,6 +42,7 @@ public class AppContext {
     private final Repositorio<Compra> compras;
     private final Repositorio<Coleccion> colecciones;
     private final Repositorio<Preferencias> preferencias;
+    private final Repositorio<PosicionLectura> posiciones;
 
     private final ServicioAutenticacion servicioAutenticacion;
     private final ServicioLibros servicioLibros;
@@ -45,6 +50,8 @@ public class AppContext {
     private final ServicioCompras servicioCompras;
     private final ServicioPreferencias servicioPreferencias;
     private final ServicioLectura servicioLectura;
+    private final ServicioPdf servicioPdf;
+    private final ServicioPosiciones servicioPosiciones;
 
     public AppContext(Path directorioDatos) throws PersistenciaException {
         this.directorioDatos = Objects.requireNonNull(directorioDatos,
@@ -66,6 +73,8 @@ public class AppContext {
                 new ColeccionConversor());
         this.preferencias = new RepositorioXml<>(directorioDatos.resolve("preferencias.xml"),
                 new PreferenciasConversor());
+        this.posiciones = new RepositorioXml<>(directorioDatos.resolve("posiciones.xml"),
+                new PosicionLecturaConversor());
 
         this.servicioAutenticacion = new ServicioAutenticacion(usuarios);
         this.servicioLibros = new ServicioLibros(libros, directorioDatos);
@@ -73,6 +82,8 @@ public class AppContext {
         this.servicioCompras = new ServicioCompras(compras, libros);
         this.servicioPreferencias = new ServicioPreferencias(preferencias);
         this.servicioLectura = new ServicioLectura(directorioDatos);
+        this.servicioPdf = new ServicioPdf(directorioDatos);
+        this.servicioPosiciones = new ServicioPosiciones(posiciones);
     }
 
     /** Builds a context over the per-user default data directory. */
@@ -105,6 +116,10 @@ public class AppContext {
         return preferencias;
     }
 
+    public Repositorio<PosicionLectura> getRepositorioPosiciones() {
+        return posiciones;
+    }
+
     public ServicioAutenticacion getServicioAutenticacion() {
         return servicioAutenticacion;
     }
@@ -127,6 +142,14 @@ public class AppContext {
 
     public ServicioLectura getServicioLectura() {
         return servicioLectura;
+    }
+
+    public ServicioPdf getServicioPdf() {
+        return servicioPdf;
+    }
+
+    public ServicioPosiciones getServicioPosiciones() {
+        return servicioPosiciones;
     }
 
     public long contarUsuarios() {

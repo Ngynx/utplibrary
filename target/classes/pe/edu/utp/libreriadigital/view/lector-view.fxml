@@ -7,6 +7,7 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
@@ -35,7 +36,9 @@
         </VBox>
     </top>
 
-    <!-- §6.1/§6.3: centred reading column with a controlled width. -->
+    <!-- §6.1/§6.3: centred reading column with a controlled width.
+         EPUB shows the text flow; PDF swaps in the rendered page image
+         (fase-10 S1). -->
     <center>
         <ScrollPane fx:id="panelLectura" fitToWidth="true"
                     hbarPolicy="NEVER" styleClass="lector-panel">
@@ -43,6 +46,8 @@
                 <TextFlow fx:id="lecturaFlujo" styleClass="lector-flujo">
                     <Text fx:id="textoLectura" styleClass="lector-texto"/>
                 </TextFlow>
+                <ImageView fx:id="imagenLectura" preserveRatio="true"
+                           smooth="true" visible="false" managed="false"/>
             </VBox>
         </ScrollPane>
     </center>
@@ -67,25 +72,30 @@
                 <padding>
                     <Insets top="4" right="0" bottom="4" left="0"/>
                 </padding>
-                <HBox alignment="CENTER_LEFT" spacing="8">
+                <HBox fx:id="fuenteContenedor" alignment="CENTER_LEFT" spacing="8">
                     <Label text="Fuente"/>
                     <ComboBox fx:id="fuenteCombo" prefWidth="170.0"/>
                 </HBox>
-                <HBox alignment="CENTER_LEFT" spacing="8">
+                <HBox fx:id="tipografiaContenedor" alignment="CENTER_LEFT" spacing="8">
                     <Label text="Tipografía"/>
                     <ComboBox fx:id="tipografiaCombo" prefWidth="150.0"/>
                 </HBox>
-                <HBox alignment="CENTER_LEFT" spacing="8">
+                <HBox fx:id="interlineadoContenedor" alignment="CENTER_LEFT" spacing="8">
                     <Label text="Interlineado"/>
                     <ComboBox fx:id="interlineadoCombo" prefWidth="150.0"/>
                 </HBox>
-                <HBox alignment="CENTER_LEFT" spacing="8">
+                <HBox fx:id="temaContenedor" alignment="CENTER_LEFT" spacing="8">
                     <Label text="Tema"/>
                     <ComboBox fx:id="temaLectorCombo" prefWidth="120.0"/>
                 </HBox>
-                <HBox alignment="CENTER_LEFT" spacing="8">
+                <HBox fx:id="margenesContenedor" alignment="CENTER_LEFT" spacing="8">
                     <Label text="Márgenes"/>
                     <ComboBox fx:id="margenesCombo" prefWidth="120.0"/>
+                </HBox>
+                <HBox fx:id="zoomContenedor" alignment="CENTER_LEFT" spacing="8"
+                      visible="false" managed="false">
+                    <Label text="Zoom"/>
+                    <ComboBox fx:id="zoomCombo" prefWidth="110.0"/>
                 </HBox>
             </FlowPane>
         </VBox>
