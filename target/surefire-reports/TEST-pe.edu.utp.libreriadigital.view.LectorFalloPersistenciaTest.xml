@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="pe.edu.utp.libreriadigital.view.LectorFalloPersistenciaTest" time="0.442" tests="1" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="pe.edu.utp.libreriadigital.view.LectorFalloPersistenciaTest" time="0.413" tests="1" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="25"/>
     <property name="javafx.runtime.version" value="21.0.5+1"/>
@@ -16,7 +16,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="PE"/>
     <property name="sun.boot.library.path" value="/Users/ngynx/.sdkman/candidates/java/25.0.4-tem/lib"/>
-    <property name="sun.java.command" value="/Users/ngynx/Documents/UTP/POO/javafx-app/target/surefire/surefirebooter-20261202182913513_3.jar /Users/ngynx/Documents/UTP/POO/javafx-app/target/surefire 2026-12-02T18-29-13_441-jvmRun1 surefire-20261202182913513_1tmp surefire_0-20261202182913513_2tmp"/>
+    <property name="sun.java.command" value="/Users/ngynx/Documents/UTP/POO/javafx-app/target/surefire/surefirebooter-20261203100043545_3.jar /Users/ngynx/Documents/UTP/POO/javafx-app/target/surefire 2026-12-03T10-00-43_453-jvmRun1 surefire-20261203100043545_1tmp surefire_0-20261203100043545_2tmp"/>
     <property name="http.nonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="/Users/ngynx/Documents/UTP/POO/javafx-app/target/test-classes:/Users/ngynx/Documents/UTP/POO/javafx-app/target/classes:/Users/ngynx/.m2/repository/org/openjfx/javafx-controls/21.0.5/javafx-controls-21.0.5.jar:/Users/ngynx/.m2/repository/org/openjfx/javafx-controls/21.0.5/javafx-controls-21.0.5-mac-aarch64.jar:/Users/ngynx/.m2/repository/org/openjfx/javafx-graphics/21.0.5/javafx-graphics-21.0.5.jar:/Users/ngynx/.m2/repository/org/openjfx/javafx-graphics/21.0.5/javafx-graphics-21.0.5-mac-aarch64.jar:/Users/ngynx/.m2/repository/org/openjfx/javafx-base/21.0.5/javafx-base-21.0.5.jar:/Users/ngynx/.m2/repository/org/openjfx/javafx-base/21.0.5/javafx-base-21.0.5-mac-aarch64.jar:/Users/ngynx/.m2/repository/org/openjfx/javafx-fxml/21.0.5/javafx-fxml-21.0.5.jar:/Users/ngynx/.m2/repository/org/openjfx/javafx-fxml/21.0.5/javafx-fxml-21.0.5-mac-aarch64.jar:/Users/ngynx/.m2/repository/org/apache/pdfbox/pdfbox/3.0.8/pdfbox-3.0.8.jar:/Users/ngynx/.m2/repository/org/apache/pdfbox/pdfbox-io/3.0.8/pdfbox-io-3.0.8.jar:/Users/ngynx/.m2/repository/org/apache/pdfbox/fontbox/3.0.8/fontbox-3.0.8.jar:/Users/ngynx/.m2/repository/commons-logging/commons-logging/1.4.0/commons-logging-1.4.0.jar:/Users/ngynx/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar:/Users/ngynx/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.18.2/jackson-annotations-2.18.2.jar:/Users/ngynx/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar:/Users/ngynx/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.4/junit-jupiter-5.11.4.jar:/Users/ngynx/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/Users/ngynx/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/Users/ngynx/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/Users/ngynx/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/Users/ngynx/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.4/junit-jupiter-params-5.11.4.jar:/Users/ngynx/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/Users/ngynx/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:"/>
@@ -34,7 +34,7 @@
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="java.awt.headless" value="true"/>
     <property name="apple.awt.application.name" value="ForkedBooter"/>
-    <property name="surefire.real.class.path" value="/Users/ngynx/Documents/UTP/POO/javafx-app/target/surefire/surefirebooter-20261202182913513_3.jar"/>
+    <property name="surefire.real.class.path" value="/Users/ngynx/Documents/UTP/POO/javafx-app/target/surefire/surefirebooter-20261203100043545_3.jar"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="ftp.nonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="java.runtime.version" value="25.0.4+7-LTS"/>
@@ -64,5 +64,5 @@
     <property name="socksNonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="java.class.version" value="69.0"/>
   </properties>
-  <testcase name="falloDePersistenciaNoBloqueaElLector(Path)" classname="pe.edu.utp.libreriadigital.view.LectorFalloPersistenciaTest" time="0.442"/>
+  <testcase name="falloDePersistenciaNoBloqueaElLector(Path)" classname="pe.edu.utp.libreriadigital.view.LectorFalloPersistenciaTest" time="0.412"/>
 </testsuite>

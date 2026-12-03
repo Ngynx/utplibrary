@@ -72,7 +72,7 @@ public class MainApp extends Application {
             Parent raiz = loader.load();
             pe.edu.utp.libreriadigital.controller.MainController controlador =
                     loader.getController();
-            controlador.preparar(contexto, usuario);
+            controlador.preparar(contexto, usuario, () -> mostrarLogin(stage));
             aplicarEscena(stage, raiz);
         } catch (IOException fallo) {
             falloCritico("No se pudo cargar la vista principal.", fallo);

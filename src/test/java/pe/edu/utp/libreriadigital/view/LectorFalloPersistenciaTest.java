@@ -98,7 +98,7 @@ class LectorFalloPersistenciaTest {
         FXMLLoader loader = new FXMLLoader(
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
-        loader.<MainController>getController().preparar(contexto, cliente);
+        loader.<MainController>getController().preparar(contexto, cliente, () -> { });
         new Scene(vista, 1100, 800);
         vista.applyCss();
         Node tarjeta = vista.lookup(".book-card");

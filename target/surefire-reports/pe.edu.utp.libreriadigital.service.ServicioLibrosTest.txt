@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: pe.edu.utp.libreriadigital.service.ServicioLibrosTest
 -------------------------------------------------------------------------------
-Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in pe.edu.utp.libreriadigital.service.ServicioLibrosTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in pe.edu.utp.libreriadigital.service.ServicioLibrosTest

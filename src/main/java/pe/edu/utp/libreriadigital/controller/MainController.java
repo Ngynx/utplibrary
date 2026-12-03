@@ -62,6 +62,7 @@ public class MainController {
 
     private AppContext contexto;
     private Usuario usuario;
+    private Runnable alCerrarSesion;
     private BibliotecaController biblioteca;
     private VBox vistaBiblioteca;
     private String seccionActual = "Biblioteca";
@@ -109,10 +110,15 @@ public class MainController {
     @FXML
     private StackPane areaContenido;
 
-    /** Binds the context, loads the library view and sets the first section. */
-    public void preparar(AppContext contexto, Usuario usuario) {
+    /**
+     * Binds the context, loads the library view and sets the first section.
+     * {@code alCerrarSesion} returns the shell to the login screen.
+     */
+    public void preparar(AppContext contexto, Usuario usuario, Runnable alCerrarSesion) {
         this.contexto = Objects.requireNonNull(contexto);
         this.usuario = Objects.requireNonNull(usuario);
+        this.alCerrarSesion = Objects.requireNonNull(alCerrarSesion,
+                "El cierre de sesion es obligatorio");
 
         carrito.setAlCambiar(this::actualizarContadorCarrito);
         actualizarContadorCarrito();
@@ -543,6 +549,16 @@ public class MainController {
                 + "Java " + System.getProperty("java.version")
                 + " · JavaFX " + System.getProperty("javafx.version", "desconocida"));
         informacion.showAndWait();
+    }
+
+    /**
+     * Ends the current session and hands control back to the shell, which
+     * swaps the scene for a fresh login screen (no session state survives
+     * the swap: every holder of the user lives in this scene only).
+     */
+    @FXML
+    private void cerrarSesion() {
+        alCerrarSesion.run();
     }
 
     private void mostrarError(String encabezado, String detalle) {

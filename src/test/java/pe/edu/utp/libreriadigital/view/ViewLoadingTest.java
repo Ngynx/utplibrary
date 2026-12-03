@@ -32,6 +32,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
@@ -221,7 +223,7 @@ class ViewLoadingTest {
         FXMLLoader loader = new FXMLLoader(
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
-        loader.<MainController>getController().preparar(contexto, cliente);
+        loader.<MainController>getController().preparar(contexto, cliente, () -> { });
 
         // Scene + CSS: the library grid lives behind a ScrollPane (see L11).
         new Scene(vista, 1100, 800);
@@ -331,7 +333,7 @@ class ViewLoadingTest {
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
         MainController controlador = loader.getController();
-        controlador.preparar(contexto, cliente);
+        controlador.preparar(contexto, cliente, () -> { });
 
         // Scene + CSS: the library grid lives behind a ScrollPane (see L11).
         new Scene(vista, 1100, 800);
@@ -361,6 +363,32 @@ class ViewLoadingTest {
                 "el carrito debe mostrarse en el area de contenido");
         assertEquals("Carrito", ((Label) vista.lookup("#tituloSeccion")).getText(),
                 "el titulo de seccion debe ser Carrito");
+    }
+
+    @Test
+    @DisplayName("The top-bar options menu offers Cerrar sesión and fires it")
+    void cerrarSesionDesdeElMenuSuperior(@TempDir Path directorio) throws Exception {
+        AppContext contexto = new AppContext(directorio);
+        Cliente cliente = new Cliente("12345678", "Ana Torres", "987654321");
+        AtomicReference<Boolean> cerro = new AtomicReference<>(false);
+
+        FXMLLoader loader = new FXMLLoader(
+                recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
+        Parent vista = loader.load();
+        loader.<MainController>getController().preparar(contexto, cliente,
+                () -> cerro.set(true));
+
+        MenuButton botonOpciones = (MenuButton) vista.lookup("#botonOpciones");
+        assertNotNull(botonOpciones, "la barra superior debe tener el menu de opciones");
+        MenuItem cerrar = botonOpciones.getItems().stream()
+                .filter(item -> "Cerrar sesión".equals(item.getText()))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(cerro.get(), "antes de usarlo la sesion sigue abierta");
+
+        enHiloFx(cerrar::fire);
+
+        assertTrue(cerro.get(), "cerrar sesión debe invocar la navegación de salida");
     }
 
     @Test
@@ -434,7 +462,7 @@ class ViewLoadingTest {
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
         MainController controlador = loader.getController();
-        controlador.preparar(contexto, cliente);
+        controlador.preparar(contexto, cliente, () -> { });
 
         Button botonCompras = (Button) vista.lookup("#botonCompras");
         assertNotNull(botonCompras, "la seccion Compras debe estar en la barra lateral");
@@ -542,7 +570,7 @@ class ViewLoadingTest {
         FXMLLoader adminLoader = new FXMLLoader(
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vistaAdmin = adminLoader.load();
-        adminLoader.<MainController>getController().preparar(contexto, carlos);
+        adminLoader.<MainController>getController().preparar(contexto, carlos, () -> { });
         Node importar = vistaAdmin.lookup("#botonImportar");
         assertNotNull(importar, "la barra superior debe tener el boton importar");
         assertTrue(importar.isVisible(), "el administrador ve importar en la barra superior");
@@ -554,7 +582,7 @@ class ViewLoadingTest {
         FXMLLoader clienteLoader = new FXMLLoader(
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vistaCliente = clienteLoader.load();
-        clienteLoader.<MainController>getController().preparar(contexto, ana);
+        clienteLoader.<MainController>getController().preparar(contexto, ana, () -> { });
         assertFalse(vistaCliente.lookup("#botonImportar").isVisible(),
                 "el cliente no ve importar en la barra superior");
         assertFalse(vistaCliente.lookup("#botonImportarVacio").isVisible(),
@@ -746,7 +774,7 @@ class ViewLoadingTest {
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
         loader.<MainController>getController().preparar(contexto,
-                new Cliente("12345678", "Ana Torres", "987654321"));
+                new Cliente("12345678", "Ana Torres", "987654321"), () -> { });
 
         assertEquals("Recientes", ((Label) vista.lookup("#tituloSeccion")).getText(),
                 "la vista inicial predeterminada define la seccion al arrancar");
@@ -763,7 +791,7 @@ class ViewLoadingTest {
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
         loader.<MainController>getController().preparar(contexto,
-                new Cliente("12345678", "Ana Torres", "987654321"));
+                new Cliente("12345678", "Ana Torres", "987654321"), () -> { });
 
         enHiloFx(() -> ((Button) vista.lookup("#botonLeidos")).fire());
         assertEquals("Leídos", ((Label) vista.lookup("#tituloSeccion")).getText());
@@ -811,7 +839,7 @@ class ViewLoadingTest {
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
         loader.<MainController>getController().preparar(contexto,
-                new Cliente("12345678", "Ana Torres", "987654321"));
+                new Cliente("12345678", "Ana Torres", "987654321"), () -> { });
 
         assertEquals(TemaVisual.CLARO, contexto.getServicioPreferencias().obtener().getTema(),
                 "la aplicacion arranca en el tema claro");
@@ -849,7 +877,7 @@ class ViewLoadingTest {
         FXMLLoader loader = new FXMLLoader(
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
-        loader.<MainController>getController().preparar(contexto, cliente);
+        loader.<MainController>getController().preparar(contexto, cliente, () -> { });
 
         // Scene + CSS: the library grid lives behind a ScrollPane (see L11).
         new Scene(vista, 1100, 800);
@@ -923,7 +951,7 @@ class ViewLoadingTest {
         FXMLLoader loader = new FXMLLoader(
                 recurso("/pe/edu/utp/libreriadigital/view/main-view.fxml"));
         Parent vista = loader.load();
-        loader.<MainController>getController().preparar(contexto, cliente);
+        loader.<MainController>getController().preparar(contexto, cliente, () -> { });
         new Scene(vista, 1100, 800);
         vista.applyCss();
 

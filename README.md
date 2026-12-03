@@ -47,9 +47,9 @@ mvn javafx:run
 Debe abrirse la pantalla de inicio de sesión *Librería Digital UTP*. La primera cuenta creada
 se registra como ADMINISTRADOR; los registros siguientes crean cuentas CLIENTE. Tras iniciar
 sesión se muestra el armazón principal: barra lateral con Biblioteca, colecciones, Compras,
-Configuración e Información; barra superior con búsqueda, contador del carrito y cambio de
-tema (claro/oscuro); y la pantalla de Biblioteca con la cuadrícula de tarjetas, ordenamiento
-y estados vacíos.
+Configuración e Información; barra superior con búsqueda, contador del carrito, cambio de
+tema (claro/oscuro) y menú de opciones con Información y Cerrar sesión; y la pantalla de
+Biblioteca con la cuadrícula de tarjetas, ordenamiento y estados vacíos.
 
 ## Funcionalidades
 
@@ -60,6 +60,8 @@ y estados vacíos.
   confirmación de la compra con instantánea de título y precio.
 - **Compras**: historial visible según rol — el cliente consulta solo las suyas y el
   administrador todas.
+- **Cerrar sesión** (menú `···` de la barra superior): termina la sesión y vuelve a la
+  pantalla de inicio; ningún estado del usuario anterior sobrevive al cambio de pantalla.
 - **Colecciones**: crear, renombrar, eliminar, agregar y quitar libros.
 - **Importación** (solo administrador): dos fuentes — EPUB o PDF desde el dispositivo
   mediante un formulario de metadatos (el archivo se copia al directorio de datos), o

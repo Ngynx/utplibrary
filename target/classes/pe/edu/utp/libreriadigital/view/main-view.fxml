@@ -72,9 +72,10 @@
                     styleClass="boton-icono" onAction="#abrirCarrito"/>
             <Button fx:id="botonTema" text="Modo oscuro"
                     styleClass="boton-icono" onAction="#alternarTema"/>
-            <MenuButton styleClass="boton-icono" text="···">
+            <MenuButton fx:id="botonOpciones" styleClass="boton-icono" text="···">
                 <items>
                     <MenuItem text="Información" onAction="#mostrarInformacion"/>
+                    <MenuItem text="Cerrar sesión" onAction="#cerrarSesion"/>
                 </items>
             </MenuButton>
         </HBox>
