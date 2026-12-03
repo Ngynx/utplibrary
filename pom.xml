@@ -16,6 +16,7 @@
     <maven.compiler.release>17</maven.compiler.release>
     <javafx.version>21.0.5</javafx.version>
     <pdfbox.version>3.0.8</pdfbox.version>
+    <jackson.version>2.18.2</jackson.version>
     <junit.version>5.11.4</junit.version>
   </properties>
 
@@ -37,6 +38,12 @@
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox</artifactId>
       <version>${pdfbox.version}</version>
+    </dependency>
+    <!-- JSON para la API de Europeana (fase 11, S8: única dependencia nueva) -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
     </dependency>
 
     <!-- Pruebas -->
@@ -64,6 +71,10 @@
           <!-- AWT solo rasteriza BufferedImage (PDFBox); en headless nunca
                arranca NSApplication y no choca con el glass de JavaFX en macOS. -->
           <argLine>-Djava.awt.headless=true</argLine>
+          <!-- Orden determinista: la clase view.ViewLoadingTest (única con
+               Platform.exit() en @AfterAll) debe correr al final, después de
+               todo lo que arranca el toolkit FX. -->
+          <runOrder>alphabetical</runOrder>
         </configuration>
       </plugin>
 

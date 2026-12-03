@@ -6,11 +6,14 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
@@ -54,6 +57,8 @@ public class MainController {
             "/pe/edu/utp/libreriadigital/view/configuracion-view.fxml";
     private static final String LECTOR_VIEW =
             "/pe/edu/utp/libreriadigital/view/lector-view.fxml";
+    private static final String EUROPEANA_VIEW =
+            "/pe/edu/utp/libreriadigital/view/europeana-view.fxml";
 
     private AppContext contexto;
     private Usuario usuario;
@@ -368,12 +373,37 @@ public class MainController {
     }
 
     /**
-     * Imports a book file (DESIGN §9): pick an EPUB/PDF from disk, collect
-     * its metadata and register it through the catalogue service, which
-     * copies the file into the data directory.
+     * Imports a book (DESIGN §9, fase 11 S5): the administrator picks a
+     * source — a local EPUB/PDF file (existing flow) or a Europeana search
+     * whose result is imported as metadata-only.
      */
     @FXML
     private void importar() {
+        ButtonType desdeDispositivo = new ButtonType("Desde el dispositivo",
+                ButtonBar.ButtonData.OK_DONE);
+        ButtonType desdeEuropeana = new ButtonType("Europeana",
+                ButtonBar.ButtonData.NO);
+        Alert eleccion = new Alert(Alert.AlertType.CONFIRMATION);
+        eleccion.initOwner(raiz.getScene().getWindow());
+        eleccion.setTitle("Importar libro");
+        eleccion.setHeaderText("¿Desde dónde quieres importar?");
+        eleccion.setContentText(
+                "Elige un archivo del dispositivo o busca metadatos en Europeana.");
+        eleccion.getButtonTypes().setAll(desdeDispositivo, desdeEuropeana,
+                ButtonType.CANCEL);
+        Optional<ButtonType> respuesta = eleccion.showAndWait();
+        if (respuesta.isEmpty() || respuesta.get() == ButtonType.CANCEL) {
+            return;
+        }
+        if (respuesta.get() == desdeEuropeana) {
+            abrirEuropeana();
+            return;
+        }
+        importarDesdeDispositivo();
+    }
+
+    /** Existing device flow: pick an EPUB/PDF and fill in its metadata. */
+    private void importarDesdeDispositivo() {
         FileChooser selector = new FileChooser();
         selector.setTitle("Importar libro");
         selector.getExtensionFilters().addAll(
@@ -386,6 +416,31 @@ public class MainController {
         }
         FormularioImportacion.mostrar(raiz.getScene().getWindow(), archivo.getName())
                 .ifPresent(datos -> registrarImportacion(archivo.toPath(), datos));
+    }
+
+    /**
+     * Replaces the content area with the Europeana search screen (fase 11,
+     * S5). Like the reader, the screen is transient: it never marks a
+     * sidebar section, so going back always returns to the library
+     * refreshed.
+     */
+    private void abrirEuropeana() {
+        try {
+            URL recurso = getClass().getResource(EUROPEANA_VIEW);
+            if (recurso == null) {
+                throw new IOException("No se encontro el recurso: " + EUROPEANA_VIEW);
+            }
+            FXMLLoader loader = new FXMLLoader(recurso);
+            loader.setClassLoader(getClass().getClassLoader());
+            Parent vista = loader.load();
+            EuropeanaController controlador = loader.getController();
+            controlador.preparar(contexto, usuario, this::volverABiblioteca);
+            tituloSeccion.setText("Europeana");
+            areaContenido.getChildren().setAll(vista);
+        } catch (IOException fallo) {
+            mostrarError("No se pudo abrir la búsqueda en Europeana",
+                    fallo.getMessage());
+        }
     }
 
     private void registrarImportacion(Path archivoOrigen,

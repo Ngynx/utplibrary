@@ -12,7 +12,8 @@ import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
  *
  * <p>The {@code indice} is the section index for EPUB and the page index
  * (0-based) for PDF; {@code desplazamiento} is the scroll fraction 0..1
- * within that section (always 0 for PDF pages).</p>
+ * within that section or page (0 unless the content overflows, e.g. a
+ * zoomed PDF page).</p>
  */
 public final class PosicionLectura implements Identificable {
 

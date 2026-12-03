@@ -3,8 +3,13 @@ package pe.edu.utp.libreriadigital.controller;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import javafx.animation.FadeTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -26,6 +31,7 @@ import pe.edu.utp.libreriadigital.exception.PersistenciaException;
 import pe.edu.utp.libreriadigital.model.EstadoLectura;
 import pe.edu.utp.libreriadigital.model.FormatoLibro;
 import pe.edu.utp.libreriadigital.model.Libro;
+import pe.edu.utp.libreriadigital.model.PosicionLectura;
 import pe.edu.utp.libreriadigital.model.Preferencias;
 import pe.edu.utp.libreriadigital.model.SeccionEpub;
 import pe.edu.utp.libreriadigital.model.TemaVisual;
@@ -67,6 +73,17 @@ public class LectorController {
             List.of("50%", "75%", "100%", "150%", "200%", "300%");
     private static final String ZOOM_NORMAL = "100%";
 
+    /** Debounce before persisting a paused scroll (fase-10 S4). */
+    private static final long PAUSA_GUARDADO_MS = 500;
+
+    /** Shared daemon scheduler: time-based, no FX pulse required. */
+    private static final ScheduledExecutorService APLAZA_GUARDADO =
+            Executors.newSingleThreadScheduledExecutor(runnable -> {
+                Thread hilo = new Thread(runnable, "posicion-lector");
+                hilo.setDaemon(true);
+                return hilo;
+            });
+
     private AppContext contexto;
     private Usuario usuario;
     private Libro libro;
@@ -75,6 +92,12 @@ public class LectorController {
     private ModoLectura modo;
     /** True after a state-update failure was already reported (alert once). */
     private boolean avisoEstadoFallido;
+    /** True after a position-save failure was already reported (alert once). */
+    private boolean avisoPosicionFallido;
+    /** Saved scroll for the first paint; -1 when there is none (S4). */
+    private double desplazamientoPendiente = -1;
+    /** Pending debounced save of a paused scroll (S4). */
+    private ScheduledFuture<?> guardadoPendiente;
     private FadeTransition transicion;
 
     @FXML
@@ -142,6 +165,8 @@ public class LectorController {
         this.libro = Objects.requireNonNull(libro);
         this.alVolver = Objects.requireNonNull(alVolver);
         this.avisoEstadoFallido = false;
+        this.avisoPosicionFallido = false;
+        this.desplazamientoPendiente = -1;
 
         if (libro.getFormato() == FormatoLibro.PDF) {
             int paginas = contexto.getServicioPdf().cantidadPaginas(libro);
@@ -159,6 +184,7 @@ public class LectorController {
             this.modo = new ModoLecturaEpub(textoLectura, imagenLectura,
                     secciones);
         }
+        restaurarPosicion();
 
         tituloLibro.setText(libro.getTitulo());
         sembrarControles();
@@ -167,6 +193,25 @@ public class LectorController {
         aplicarTema();
         registrarApertura();
         pintar();
+        vincularGuardadoPosicion();
+    }
+
+    /**
+     * Resumes the saved index and scroll fraction, if any (fase-10 S4). A
+     * record pointing past the current book starts from the beginning; a
+     * missing record simply means a fresh reading session.
+     */
+    private void restaurarPosicion() {
+        PosicionLectura guardada = contexto.getServicioPosiciones()
+                .obtener(libro.getId()).orElse(null);
+        if (guardada == null) {
+            return;
+        }
+        int indice = Math.min(guardada.getIndice(), navegacion.total() - 1);
+        if (indice > 0) {
+            navegacion.irA(indice);
+        }
+        desplazamientoPendiente = guardada.getDesplazamiento();
     }
 
     /**
@@ -304,9 +349,23 @@ public class LectorController {
         progresoBarra.setProgress(navegacion.progreso());
         botonAnterior.setDisable(!navegacion.puedeRetroceder());
         botonSiguiente.setDisable(!navegacion.puedeAvanzar());
-        panelLectura.setVvalue(0);
+        aplicarDesplazamiento();
         marcarLeidoSiEsUltima();
         transicionSuave();
+    }
+
+    /**
+     * Applies the resumed scroll on the first paint and resets every later
+     * paint to the top of the new section/page (fase-10 S4).
+     */
+    private void aplicarDesplazamiento() {
+        if (desplazamientoPendiente >= 0) {
+            double guardado = desplazamientoPendiente;
+            desplazamientoPendiente = -1;
+            panelLectura.setVvalue(guardado);
+        } else {
+            panelLectura.setVvalue(0);
+        }
     }
 
     /**
@@ -332,11 +391,56 @@ public class LectorController {
     /** Reports a state-update failure once; reading continues either way. */
     private void avisarFalloEstado(String encabezado, String detalle) {
         avisoEstadoFallido = true;
+        mostrarError(encabezado, detalle);
+    }
+
+    /** Reports a position-save failure once; reading continues (fase-10 S4). */
+    private void avisarFalloPosicion(String detalle) {
+        if (avisoPosicionFallido) {
+            return;
+        }
+        avisoPosicionFallido = true;
+        mostrarError("No se pudo guardar la posición de lectura", detalle);
+    }
+
+    private void mostrarError(String encabezado, String detalle) {
         Alert error = new Alert(Alert.AlertType.ERROR);
         error.setTitle("Error");
         error.setHeaderText(encabezado);
         error.setContentText(detalle == null ? "Error inesperado." : detalle);
         error.showAndWait();
+    }
+
+    /**
+     * Persists the current section/page and scroll fraction (fase-10 S4).
+     * Always called on the FX thread; a failure never blocks reading.
+     */
+    private void guardarPosicion() {
+        if (navegacion == null) {
+            return;
+        }
+        try {
+            contexto.getServicioPosiciones().guardar(libro.getId(),
+                    navegacion.indiceActual(), panelLectura.getVvalue());
+        } catch (PersistenciaException | DatoInvalidoException fallo) {
+            avisarFalloPosicion(fallo.getMessage());
+        }
+    }
+
+    /**
+     * Debounces scroll pauses into a save (fase-10 S4): every change
+     * restarts a 500 ms timer; the save itself hops back to the FX thread.
+     * Attached after the first paint so merely opening never writes.
+     */
+    private void vincularGuardadoPosicion() {
+        panelLectura.vvalueProperty().addListener((obs, anterior, nuevo) -> {
+            if (guardadoPendiente != null) {
+                guardadoPendiente.cancel(false);
+            }
+            guardadoPendiente = APLAZA_GUARDADO.schedule(
+                    () -> Platform.runLater(this::guardarPosicion),
+                    PAUSA_GUARDADO_MS, TimeUnit.MILLISECONDS);
+        });
     }
 
     /** Fades the text in on every item change (§6.3 smooth transitions). */
@@ -355,6 +459,7 @@ public class LectorController {
         if (navegacion.puedeAvanzar()) {
             navegacion.siguiente();
             pintar();
+            guardarPosicion();
         }
     }
 
@@ -363,6 +468,7 @@ public class LectorController {
         if (navegacion.puedeRetroceder()) {
             navegacion.anterior();
             pintar();
+            guardarPosicion();
         }
     }
 
@@ -376,6 +482,10 @@ public class LectorController {
 
     @FXML
     private void volver() {
+        if (guardadoPendiente != null) {
+            guardadoPendiente.cancel(false);
+        }
+        guardarPosicion();
         alVolver.run();
     }
 }

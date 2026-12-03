@@ -88,11 +88,13 @@ class LibroConversorCompatibilidadTest {
         assertNull(cargado.getFechaPublicacion());
         assertNull(cargado.getRutaPortada());
         assertNull(cargado.getFechaUltimaLectura());
+        assertNull(cargado.getOrigenExterno(),
+                "el campo nuevo es opcional: los archivos legados lo cargan como nulo");
     }
 
     @Test
-    @DisplayName("Round-trip conserva los quince campos del libro")
-    void roundTripConservaLosQuinceCampos() throws Exception {
+    @DisplayName("Round-trip conserva los dieciseis campos del libro")
+    void roundTripConservaLosDieciseisCampos() throws Exception {
         Libro original = new Libro("rt-1", "Titulo RT", "Autor RT", "Editorial RT",
                 LocalDate.of(2021, 3, 9), FormatoLibro.PDF, new BigDecimal("99.99"));
         original.setFavorito(true);
@@ -103,6 +105,7 @@ class LibroConversorCompatibilidadTest {
         original.setRutaPortada("/covers/rt.png");
         original.setDescripcion("Descripcion completa.");
         original.setRutaArchivo("/files/rt.pdf");
+        original.setOrigenExterno("europeana:/90462/text/1");
 
         Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
         Element raiz = doc.createElement(conversor.nombreRaiz());
@@ -125,5 +128,21 @@ class LibroConversorCompatibilidadTest {
         assertEquals(original.getRutaArchivo(), restaurado.getRutaArchivo());
         assertEquals(original.getFechaIncorporacion(), restaurado.getFechaIncorporacion());
         assertEquals(original.getFechaUltimaLectura(), restaurado.getFechaUltimaLectura());
+        assertEquals(original.getOrigenExterno(), restaurado.getOrigenExterno());
+    }
+
+    @Test
+    @DisplayName("Un libro sin origen externo no escribe la etiqueta en el XML")
+    void sinOrigenExternoNoEscribeLaEtiqueta() throws Exception {
+        Libro local = new Libro("local-1", "Titulo", "Autor", "Editorial",
+                LocalDate.of(2020, 1, 1), FormatoLibro.EPUB, new BigDecimal("10.00"));
+
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element raiz = doc.createElement(conversor.nombreRaiz());
+        doc.appendChild(raiz);
+        raiz.appendChild(conversor.crearElemento(doc, local));
+
+        assertNull(raiz.getElementsByTagName("origenExterno").item(0),
+                "los libros locales no deben cambiar de formato de XML");
     }
 }

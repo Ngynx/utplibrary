@@ -14,8 +14,9 @@ import pe.edu.utp.libreriadigital.model.Libro;
 
 /**
  * XML mapping for {@link Libro}. {@code fechaPublicacion}, {@code rutaPortada},
- * {@code descripcion} and {@code rutaArchivo} are optional (legacy files without
- * them load with empty/null values); the rest are required.
+ * {@code descripcion}, {@code rutaArchivo} and {@code origenExterno} are
+ * optional (legacy files without them load with empty/null values); the rest
+ * are required.
  */
 public class LibroConversor implements Conversor<Libro> {
 
@@ -50,6 +51,10 @@ public class LibroConversor implements Conversor<Libro> {
         }
         if (entidad.getRutaArchivo() != null) {
             elemento.appendChild(XmlSoporte.crear(documento, "rutaArchivo", entidad.getRutaArchivo()));
+        }
+        if (entidad.getOrigenExterno() != null) {
+            elemento.appendChild(XmlSoporte.crear(documento, "origenExterno",
+                    entidad.getOrigenExterno()));
         }
         elemento.appendChild(XmlSoporte.crear(documento, "fechaIncorporacion",
                 entidad.getFechaIncorporacion().toString()));
@@ -104,6 +109,10 @@ public class LibroConversor implements Conversor<Libro> {
         String rutaArchivo = XmlSoporte.texto(elemento, "rutaArchivo");
         if (rutaArchivo != null) {
             libro.setRutaArchivo(rutaArchivo);
+        }
+        String origenExterno = XmlSoporte.texto(elemento, "origenExterno");
+        if (origenExterno != null) {
+            libro.setOrigenExterno(origenExterno);
         }
         libro.setFechaIncorporacion(XmlSoporte.leerFecha(
                 XmlSoporte.textoRequerido(elemento, "fechaIncorporacion"), "fechaIncorporacion"));

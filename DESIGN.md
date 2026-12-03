@@ -269,6 +269,41 @@ Formatos previstos:
 
 Cuando no exista una portada disponible, mostrar una portada genérica elegante.
 
+### 9.1 Importación desde Europeana
+
+La opción de importar ofrece una elección de fuente antes de continuar:
+
+- **Desde el dispositivo**: el flujo actual, sin cambios (EPUB/PDF con formulario de metadatos).
+- **Europeana**: búsqueda en la API pública de Europeana. La clave se resuelve en este
+  orden: variable de entorno `EUROPEANA_API_KEY` (siempre gana) y, en su ausencia,
+  el archivo local `.env` de la carpeta de trabajo, que la aplicación lee
+  automáticamente (sin pasos extra al arrancar). El archivo está ignorado por git y
+  la clave nunca aparece en el código ni en los mensajes de error.
+
+Pantalla de búsqueda:
+
+- Campo de texto + botón *Buscar*, indicador de carga mientras consulta y mensajes
+  de error en línea (sin bloquear la interfaz).
+- Cuadrícula de resultados con portada (o placeholder con la inicial), título, autor
+  y fecha. Los resultados sin autor o fecha se muestran igual, sin inventar valores.
+- Paginación anterior/siguiente, 20 resultados por página.
+- Estado vacío: "Sin resultados para «consulta»."
+
+Detalle del resultado:
+
+- Portada, título, autor, fecha e idioma, proveedor, descripción, derechos de uso y
+  enlace *Ver en Europeana* (abre el navegador en la página del registro).
+- Botón **Importar**: abre el formulario de metadatos existente precargado con
+  título, autor y fecha (solo cuando Europeana entrega una fecha completa); el
+  administrador completa editorial, precio y elige el formato (EPUB/PDF), ya que el
+  registro no tiene archivo del cual derivarlo.
+- Los registros importados desde Europeana son metadatos sin archivo local: no
+  ofrecen *Leer ahora* y conservan su procedencia (`europeana:<id>`), que además
+  evita duplicados en el catálogo.
+
+Portadas: se cargan en segundo plano desde la miniatura `edmPreview` con caché en
+memoria por URL; sin miniatura o si falla la descarga, permanece el placeholder.
+
 ## 10. Estados visuales
 
 Todas las pantallas deben contemplar estados vacíos.

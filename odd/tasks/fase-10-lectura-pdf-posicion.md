@@ -135,10 +135,16 @@ Citas verbatim:
   anti-SIGSEGV) — commit: (usuario)
 - T3 (S1, S2, S3, S6) — inline — abstracciones `NavegacionLectura`/`ModoLectura` +
   modos EPUB/PDF en el lector + dispatch en `MainController` + combo Zoom + FXML —
-  pendiente — commit: (usuario)
-- T4 (S4, S5) — inline — retomar posición (ambos formatos), guardado automático y
-  `LEIDO` en última página PDF — pendiente — commit: (usuario)
-- T5 (S8) — inline — README + cierre: `mvn clean package` completo + doc — pendiente
+  ✅ (RED → GREEN; render PDF asíncrono + classloader explícito en FXMLLoader;
+  `mvn clean test` 224/224 BUILD SUCCESS sin javafx-swing) — commit: (usuario)
+- T4 (S4, S5) — inline — retomar posición (ambos formatos), guardado automático
+  (al navegar, debounce de scroll 500 ms, al volver); `LEIDO` en última página/sección ya
+  cubierto en T3 (`registrarApertura`/`marcarLeidoSiEsUltima`) — ✅ (RED 3 tests →
+  GREEN 3/3; `mvn clean test` 227/227 BUILD SUCCESS) — commit: (usuario)
+- T5 (S8) — inline — README + cierre: `mvn clean package` completo + doc — ✅
+  (README actualizado: 227 pruebas, "Leer ahora" EPUB+PDF, lector PDF/posición,
+  `posiciones.xml`; `mvn clean package` 227/227 BUILD SUCCESS con jar) — commit:
+  (usuario)
   — commit: (usuario)
 
 Riesgo de la fase: **item 5** (dependencias nuevas: `org.apache.pdfbox:pdfbox` y
@@ -226,3 +232,44 @@ comportamiento, Conventional Commits):
   y `System.setProperty("java.awt.headless", "true")` en `MainApp.main()`
   (producción: AWT solo rasteriza BufferedImage, nunca crea ventanas).
   Crash logs `hs_err_pid*.log` eliminados del worktree.
+- L6 (T3, bug raíz AWT↔Glass + fix): la suite completa (view.* ANTES que service.*)
+  reveló un segundo, más profundo conflicto AWT↔Glass en macOS: cualquier uso de
+  natives AWT (`Toolkit.getDefaultToolkit()` o Java2D vía `PDFRenderer.renderImage`)
+  mientras Glass vive imprime `[JRSAppKitAWT markAppIsDaemon]` y termina ejecutando
+  `Platform.runLater` en `AppKit Thread` con `contextClassLoader=null` (vía
+  `InvokeLaterDispatcher`); `FXMLLoader.getClassLoader()` devuelve null, falla
+  `processImport`/`fx:controller`, `MainController.abrirCompras` solo captura
+  `IOException`, `mostrarError` abre un modal `showAndWait` que bloquea la cola y
+  toda la suite muere con timeouts `enHiloFx`. Ambos órdenes quedaban rotos
+  (AWT pre-Glass: `Screen.getMainScreen` AIOOBE 0 pantallas y `Platform.startup`
+  cuelga en `createResourceFactory`). Headless no lo previene
+  (`isHeadless=true`, `HeadlessToolkit`, igual el nativo JRS).
+  Fix en dos partes: (1) render PDF **asíncrono** — `ModoLecturaPdf.pintar` hace
+  `renderizar`+`getRGB` en executor daemon estático `pintado-pdf` (single-thread),
+  con guard de `generación` anti-stale; `WritableImage`+`setPixels`+`setImage` en
+  FX; fallos vía `Consumer<Throwable> alFallar` → `LectorController.avisarFalloEstado`.
+  (2) **classloader explícito** en los 7 sitios `new FXMLLoader`
+  (`loader.setClassLoader(getClass().getClassLoader())`; JavaFX 21 no tiene
+  constructor `(URL, ClassLoader)`). Tests de lectura usan waits
+  `esperarImagenPresente`/`esperarAnchoImagen` (poll vía `enHiloFx`, 5s).
+  Dep `javafx-swing` eliminada del pom (sin referencias). Resultado:
+  **`mvn clean test` 224/224 BUILD SUCCESS**.
+- L7 (T4, evidencia): RED con 3 tests nuevos (`LectorPosicionTest`: sección EPUB
+  guardada+retomada, scroll con debounce+retomado, página PDF guardada+retomada;
+  3/3 fallan como se esperaba). GREEN en `LectorController`: `restaurarPosicion()`
+  en `preparar` (índice con clamp a `total-1` + `desplazamientoPendiente`),
+  `aplicarDesplazamiento()` en `pintar` (restaura una vez y luego vuelve a 0),
+  `guardarPosicion()` en `siguiente`/`anterior`/`volver` (volver cancela el
+  aplazamiento y guarda síncrono), debounce de scroll con
+  `ScheduledExecutorService` daemon compartido de 500 ms → `Platform.runLater`
+  (sin depender de pulses de FX), listener adjunto DESPUÉS de la primera pintura
+  (abrir solo no escribe — aserto en el test), aviso único de fallo de escritura
+  (`avisoPosicionFallido` separado de `avisoEstadoFallido`). Sin cambios en
+  `ServicioPosiciones` (T1 intacto). `mvn clean test` **227/227 BUILD SUCCESS**.
+- L8 (T5, cierre fase 10): README.md actualizado en 4 puntos — suite 196→227,
+  "Leer ahora." ahora visible para EPUB y PDF importados, bullet del Lector reescrito
+  (EPUB secciones+scroll, PDF paginado PDFBox con zoom 50–300 %, posición automática,
+  LEIDO+fechaUltimaLectura al llegar al final) y sección Datos con `posiciones.xml`
+  aditivo. `mvn clean package` → **227/227 + jar `libreria-digital-utp-1.0-SNAPSHOT.jar`,
+  BUILD SUCCESS**. Sin `hs_err_pid*` residuales. Fase 10 completa (T1–T5 ✅); queda el
+  commit del usuario (HEAD sigue en `f44dd92` con cambios sin commitear, decisión propia).

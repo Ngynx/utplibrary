@@ -27,6 +27,8 @@ public class Libro implements Identificable {
     private String rutaPortada;
     private String descripcion = "";
     private String rutaArchivo;
+    /** External provenance marker (e.g. {@code europeana:<id>}); {@code null} for local imports. */
+    private String origenExterno;
     private LocalDate fechaIncorporacion = LocalDate.now();
     private LocalDate fechaUltimaLectura;
 
@@ -167,6 +169,14 @@ public class Libro implements Identificable {
 
     public void setRutaArchivo(String rutaArchivo) {
         this.rutaArchivo = rutaArchivo;
+    }
+
+    public String getOrigenExterno() {
+        return origenExterno;
+    }
+
+    public void setOrigenExterno(String origenExterno) {
+        this.origenExterno = origenExterno;
     }
 
     public LocalDate getFechaIncorporacion() {

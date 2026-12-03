@@ -1,6 +1,7 @@
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/app/AppContextTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/app/MainAppTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/controller/CarritoModeloTest.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/controller/EuropeanaControllerTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/controller/ModeloBibliotecaTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/controller/ModeloRegistroTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/controller/NavegacionLinealTest.java
@@ -21,7 +22,11 @@
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/repository/RepositorioXmlTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/repository/RequisitosPersistenciaTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/security/HashContrasenaTest.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/BookImportServiceTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/EpubsDePrueba.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/EuropeanaApiClientTest.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/EuropeanaMapperTest.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/EuropeanaServiceTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/ExtractorEpubTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/PdfsDePrueba.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/PreferenciasTest.java
@@ -32,6 +37,8 @@
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/ServicioLibrosTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/ServicioPdfTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/service/ServicioPosicionesTest.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/util/EnvFileTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/util/ValidacionesTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/view/LectorFalloPersistenciaTest.java
+/Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/view/LectorPosicionTest.java
 /Users/ngynx/Documents/UTP/POO/javafx-app/src/test/java/pe/edu/utp/libreriadigital/view/ViewLoadingTest.java

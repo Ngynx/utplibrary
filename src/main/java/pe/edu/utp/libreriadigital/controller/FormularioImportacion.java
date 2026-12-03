@@ -7,11 +7,13 @@ import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
+import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -20,6 +22,7 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Window;
 import pe.edu.utp.libreriadigital.exception.DatoInvalidoException;
+import pe.edu.utp.libreriadigital.model.FormatoLibro;
 
 /**
  * Metadata form for an imported book (DESIGN §9, decision in log L18): title,
@@ -31,10 +34,14 @@ final class FormularioImportacion {
 
     /**
      * Values collected by the form, ready for
-     * {@code ServicioLibros.registrarImportado}.
+     * {@code ServicioLibros.registrarImportado} or
+     * {@code BookImportService.importarDesdeEuropeana}. {@code formato} is
+     * {@code null} for device imports (the extension decides) and set when
+     * the Europeana flow shows its format combo (fase 11, S4).
      */
     record DatosImportacion(String titulo, String autor, String editorial,
-            LocalDate fechaPublicacion, BigDecimal precio, String descripcion) {
+            LocalDate fechaPublicacion, BigDecimal precio, String descripcion,
+            FormatoLibro formato) {
     }
 
     private static final DateTimeFormatter FORMATO_FECHA =
@@ -45,6 +52,20 @@ final class FormularioImportacion {
 
     /** Shows the form for the given file; empty when the user cancels. */
     static Optional<DatosImportacion> mostrar(Window propietario, String nombreArchivo) {
+        return mostrar(propietario, nombreArchivo, null, null);
+    }
+
+    /**
+     * Shows the metadata form, optionally pre-filled (fase 11, S4). When
+     * {@code formatoInicial} is given, a format combo is shown so the
+     * administrator picks EPUB/PDF for a record that has no file; otherwise
+     * the device flow keeps deriving the format from the extension.
+     *
+     * @param precarga      values to pre-fill, {@code null} for empty fields
+     * @param formatoInicial format to pre-select, {@code null} hides the combo
+     */
+    static Optional<DatosImportacion> mostrar(Window propietario, String nombreArchivo,
+            DatosImportacion precarga, FormatoLibro formatoInicial) {
         TextField titulo = new TextField();
         titulo.setPromptText("Título *");
         TextField autor = new TextField();
@@ -58,6 +79,27 @@ final class FormularioImportacion {
         TextArea descripcion = new TextArea();
         descripcion.setPromptText("Descripción");
         descripcion.setPrefRowCount(3);
+
+        ComboBox<FormatoLibro> formatoInicialCombo = formatoInicial == null
+                ? null
+                : new ComboBox<>(FXCollections.observableArrayList(
+                        FormatoLibro.EPUB, FormatoLibro.PDF));
+        if (formatoInicialCombo != null) {
+            formatoInicialCombo.setValue(formatoInicial);
+            formatoInicialCombo.setPromptText("Formato *");
+        }
+        final ComboBox<FormatoLibro> formatoCombo = formatoInicialCombo;
+
+        if (precarga != null) {
+            titulo.setText(precarga.titulo() == null ? "" : precarga.titulo());
+            autor.setText(precarga.autor() == null ? "" : precarga.autor());
+            editorial.setText(precarga.editorial() == null ? "" : precarga.editorial());
+            if (precarga.fechaPublicacion() != null) {
+                fecha.setText(precarga.fechaPublicacion().format(FORMATO_FECHA));
+            }
+            precio.setText(precarga.precio() == null ? "" : precarga.precio().toPlainString());
+            descripcion.setText(precarga.descripcion() == null ? "" : precarga.descripcion());
+        }
 
         GridPane cuadricula = new GridPane();
         cuadricula.setHgap(10);
@@ -75,6 +117,9 @@ final class FormularioImportacion {
         fila = agregarFila(cuadricula, new Label("Editorial *"), editorial, fila);
         fila = agregarFila(cuadricula, new Label("Fecha"), fecha, fila);
         fila = agregarFila(cuadricula, new Label("Precio *"), precio, fila);
+        if (formatoCombo != null) {
+            fila = agregarFila(cuadricula, new Label("Formato *"), formatoCombo, fila);
+        }
         cuadricula.add(new Label("Descripción"), 0, fila);
         cuadricula.add(descripcion, 1, fila);
 
@@ -91,7 +136,8 @@ final class FormularioImportacion {
         Node botonImportar = dialogo.getDialogPane().lookupButton(importar);
         botonImportar.addEventFilter(ActionEvent.ACTION, evento -> {
             try {
-                leido.set(leer(titulo, autor, editorial, fecha, precio, descripcion));
+                leido.set(leer(titulo, autor, editorial, fecha, precio, descripcion,
+                        formatoCombo));
             } catch (DatoInvalidoException fallo) {
                 evento.consume();
                 Alert aviso = new Alert(Alert.AlertType.ERROR);
@@ -115,7 +161,8 @@ final class FormularioImportacion {
 
     /** Parses the fields, keeping the dialog open when any value is invalid. */
     private static DatosImportacion leer(TextField titulo, TextField autor, TextField editorial,
-            TextField fecha, TextField precio, TextArea descripcion) {
+            TextField fecha, TextField precio, TextArea descripcion,
+            ComboBox<FormatoLibro> formatoCombo) {
         if (titulo.getText().isBlank()) {
             throw new DatoInvalidoException("El título es obligatorio.");
         }
@@ -152,8 +199,13 @@ final class FormularioImportacion {
             throw new DatoInvalidoException("El precio no puede ser negativo.");
         }
 
+        FormatoLibro formato = formatoCombo == null ? null : formatoCombo.getValue();
+        if (formatoCombo != null && formato == null) {
+            throw new DatoInvalidoException("El formato es obligatorio.");
+        }
+
         return new DatosImportacion(titulo.getText().trim(), autor.getText().trim(),
                 editorial.getText().trim(), fechaPublicacion, importe,
-                descripcion.getText().trim());
+                descripcion.getText().trim(), formato);
     }
 }

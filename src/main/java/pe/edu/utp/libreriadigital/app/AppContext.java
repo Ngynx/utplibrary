@@ -20,6 +20,9 @@ import pe.edu.utp.libreriadigital.persistence.PreferenciasConversor;
 import pe.edu.utp.libreriadigital.persistence.UsuarioConversor;
 import pe.edu.utp.libreriadigital.repository.Repositorio;
 import pe.edu.utp.libreriadigital.repository.RepositorioXml;
+import pe.edu.utp.libreriadigital.service.BookImportService;
+import pe.edu.utp.libreriadigital.service.EuropeanaApiClient;
+import pe.edu.utp.libreriadigital.service.EuropeanaService;
 import pe.edu.utp.libreriadigital.service.ServicioAutenticacion;
 import pe.edu.utp.libreriadigital.service.ServicioColecciones;
 import pe.edu.utp.libreriadigital.service.ServicioCompras;
@@ -52,6 +55,8 @@ public class AppContext {
     private final ServicioLectura servicioLectura;
     private final ServicioPdf servicioPdf;
     private final ServicioPosiciones servicioPosiciones;
+    private final EuropeanaService europeanaService;
+    private final BookImportService bookImportService;
 
     public AppContext(Path directorioDatos) throws PersistenciaException {
         this.directorioDatos = Objects.requireNonNull(directorioDatos,
@@ -84,6 +89,8 @@ public class AppContext {
         this.servicioLectura = new ServicioLectura(directorioDatos);
         this.servicioPdf = new ServicioPdf(directorioDatos);
         this.servicioPosiciones = new ServicioPosiciones(posiciones);
+        this.europeanaService = new EuropeanaService(EuropeanaApiClient.desdeEntorno());
+        this.bookImportService = new BookImportService(libros);
     }
 
     /** Builds a context over the per-user default data directory. */
@@ -150,6 +157,14 @@ public class AppContext {
 
     public ServicioPosiciones getServicioPosiciones() {
         return servicioPosiciones;
+    }
+
+    public EuropeanaService getEuropeanaService() {
+        return europeanaService;
+    }
+
+    public BookImportService getBookImportService() {
+        return bookImportService;
     }
 
     public long contarUsuarios() {
